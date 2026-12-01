@@ -4,6 +4,8 @@
 
 [![kurage の概要図](docs/readme/overview.png)](docs/readme/overview.png)
 
+![kurage の CLI デモ](docs/readme/demo.gif)
+
 ## 概要
 
 `kurage` は、Node.js と Bun で動作する JavaScript ランタイムツールです。
