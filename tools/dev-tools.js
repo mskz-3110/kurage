@@ -140,7 +140,7 @@ async function uninstallAsync() {
 }
 
 const argument = kurage.argument
-  .new('mise')
+  .new($.basename($.urlToPath(import.meta.url)))
   .option('-v, --version', 'Show version information', false)
   .command('install', 'Install dev tools')
   .command('uninstall', 'Uninstall dev tools')

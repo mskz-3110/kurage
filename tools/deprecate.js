@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 const { kurage } = await import('kurage');
+const $ = kurage.spellbook;
 
 const argument = kurage.argument
-  .new('deprecate')
+  .new($.basename($.urlToPath(import.meta.url)))
   .command('<version>', 'Deprecate a published package version')
   .parse(kurage.process.args);
-const [version, ...extraArgs] = argument.args;
 
 await (async () => {
+  const [version, ...extraArgs] = argument.args;
   const packageName = kurage.packageJson.name;
   let publishedVersions;
   try {
