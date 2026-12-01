@@ -148,15 +148,15 @@ kurage txcl README.md
 kurage eval "kurage.logger.out($.read('README.md'));"
 ```
 
-パッケージを使う場合は `kurage` をインポートします。
+REPL では `kurage` をグローバル変数として使えます。スクリプトでは次のようにインポートします。
 
-コマンド実行、ファイル操作、ログ、時間計測などの API を利用できます。
+```js
+const { kurage } = await import('kurage');
+```
 
 インポートした `kurage` の `$out` メソッドは、外部コマンドの標準出力を文字列として返します。
 
 ```js
-import kurage from 'kurage';
-
 const output = await kurage.$out(['node', '--version']);
 kurage.logger.out(output);
 ```
