@@ -4,6 +4,7 @@ const $ = kurage.spellbook;
 
 const argument = kurage.argument
   .new($.basename($.urlToPath(import.meta.url)))
+  .requiredOption('--host <HOST>', 'Host name or IP address to ping')
   .option('-c, --count <N>', 'Number of echo requests', '1')
   .option('-w, --wait <SECONDS>', 'Reply timeout in seconds', '1')
   .parse(kurage.process.args);
@@ -23,14 +24,23 @@ function getPingArgs(count, wait, host) {
 
 function parsePingOutput(text, count) {
   const replies = [...text.matchAll(/(?:time|時間)[=<]\s*([\d.]+)\s*ms/gi)].map((match) => Number(match[1]));
-  const stats = text.match(/(?:rtt|round-trip) min\/avg\/max(?:\/mdev)?\s*=\s*([\d.]+)\/([\d.]+)\/([\d.]+)/i);
-  const statsLine = text.match(/(?:^|\n)\s*(\d+)\s+packets transmitted,\s*(\d+)\s+(?:packets )?received/i);
+  const isWindows = process.platform === 'win32';
+  const stats = isWindows
+    ? text.match(/最小\s*=\s*([\d.]+)\s*ms[、,]\s*最大\s*=\s*([\d.]+)\s*ms[、,]\s*平均\s*=\s*([\d.]+)\s*ms/)
+      ?? text.match(/Minimum\s*=\s*([\d.]+)\s*ms,\s*Maximum\s*=\s*([\d.]+)\s*ms,\s*Average\s*=\s*([\d.]+)\s*ms/i)
+    : text.match(/(?:rtt|round-trip) min\/avg\/max(?:\/mdev)?\s*=\s*([\d.]+)\/([\d.]+)\/([\d.]+)/i);
+  const statsLine = isWindows
+    ? text.match(/送信\s*=\s*(\d+)[、,]\s*受信\s*=\s*(\d+)/)
+      ?? text.match(/Packets:\s*Sent\s*=\s*(\d+),\s*Received\s*=\s*(\d+)/i)
+    : text.match(/(?:^|\n)\s*(\d+)\s+packets transmitted,\s*(\d+)\s+(?:packets )?received/i);
   const sentMatch = text.match(/(?:^|\n)\s*(\d+)\s+(?:packets transmitted|個のパケットを送信)/i);
   const receivedMatch = text.match(/(?:^|\n)\s*(\d+)\s+(?:packets received|個のパケットを受信)/i);
   const sent = statsLine ? Number(statsLine[1]) : sentMatch ? Number(sentMatch[1]) : count;
   const received = statsLine ? Number(statsLine[2]) : receivedMatch ? Number(receivedMatch[1]) : replies.length;
   const rttMs = stats
-    ? { min: Number(stats[1]), avg: Number(stats[2]), max: Number(stats[3]) }
+    ? isWindows
+      ? { min: Number(stats[1]), avg: Number(stats[3]), max: Number(stats[2]) }
+      : { min: Number(stats[1]), avg: Number(stats[2]), max: Number(stats[3]) }
     : replies.length
       ? {
           min: Math.min(...replies),
@@ -48,8 +58,7 @@ function parsePingOutput(text, count) {
 }
 
 await (async () => {
-  const [host] = argument.args;
-  if (!host) argument.abort('A host name or IP address is required.');
+  const host = argument.options.host;
 
   const count = Number(argument.options.count);
   const wait = Number(argument.options.wait);
@@ -70,7 +79,7 @@ await (async () => {
   const stderrText = stderrBytes.toString();
   const text = `${stdoutText}\n${stderrText}`;
   if (command.exception != null) kurage.process.abort(command.exception.message, 1);
-  if (command.exitCode !== 0 && !/\d+\s+(?:packets transmitted|個のパケットを送信)/i.test(text)) {
+  if (command.exitCode !== 0 && !/(?:\d+\s+packets transmitted|個のパケットを送信|送信\s*=\s*\d+)/i.test(text)) {
     kurage.process.abort(text.trim() || `ping exited with code ${command.exitCode}.`, 1);
   }
   kurage.logger.out(JSON.stringify({ host, ...parsePingOutput(text, count) }, null, 2));
