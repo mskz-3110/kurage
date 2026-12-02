@@ -28,10 +28,12 @@ function parsePingOutput(text, count) {
   const stats = isWindows
     ? text.match(/最小\s*=\s*([\d.]+)\s*ms[、,]\s*最大\s*=\s*([\d.]+)\s*ms[、,]\s*平均\s*=\s*([\d.]+)\s*ms/)
       ?? text.match(/Minimum\s*=\s*([\d.]+)\s*ms,\s*Maximum\s*=\s*([\d.]+)\s*ms,\s*Average\s*=\s*([\d.]+)\s*ms/i)
+      ?? text.match(/([\d.]+)\s*ms[^\d\r\n]+([\d.]+)\s*ms[^\d\r\n]+([\d.]+)\s*ms/)
     : text.match(/(?:rtt|round-trip) min\/avg\/max(?:\/mdev)?\s*=\s*([\d.]+)\/([\d.]+)\/([\d.]+)/i);
   const statsLine = isWindows
     ? text.match(/送信\s*=\s*(\d+)[、,]\s*受信\s*=\s*(\d+)/)
       ?? text.match(/Packets:\s*Sent\s*=\s*(\d+),\s*Received\s*=\s*(\d+)/i)
+      ?? text.match(/(\d+)[^\d\r\n]+(\d+)[^\d\r\n]+\d+\s*\(([\d.]+)\s*%/)
     : text.match(/(?:^|\n)\s*(\d+)\s+packets transmitted,\s*(\d+)\s+(?:packets )?received/i);
   const sentMatch = text.match(/(?:^|\n)\s*(\d+)\s+(?:packets transmitted|個のパケットを送信)/i);
   const receivedMatch = text.match(/(?:^|\n)\s*(\d+)\s+(?:packets received|個のパケットを受信)/i);
