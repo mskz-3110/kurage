@@ -209,6 +209,8 @@ export class Command {
   ): Promise<Command> {
     let context: any;
     let started = false;
+    let stdout: Stream | undefined;
+    let stderr: Stream | undefined;
     try {
       context = this.#setupExec(hooks, caller ?? Backtrace.caller(1));
       started = true;
@@ -219,8 +221,6 @@ export class Command {
         return this;
       }
 
-      let stdout: Stream | undefined;
-      let stderr: Stream | undefined;
       const mergedOptions = Command.mergeStdio(options, [], 'inherit');
       if (Array.isArray(mergedOptions.stdio)) {
         if (mergedOptions.stdio[1] instanceof Stream) {
@@ -281,6 +281,8 @@ export class Command {
       this.#stopwatch.stop();
       this.#exception = Exception.new(e);
       this.#appendExceptionMessage();
+      stdout?.end();
+      stderr?.end();
     } finally {
       this.#cleanupExec(hooks, context, started);
     }

@@ -6,7 +6,7 @@ export type Join = (paths: readonly string[]) => string;
 
 export class Path {
   static isBunfs(path: string): boolean {
-    return path.startsWith('/$bunfs/');
+    return /^(?:\/|[a-z]:[\\/])(?:\$bunfs|~BUN)[\\/]/i.test(path);
   }
 
   static split(

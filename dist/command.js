@@ -150,14 +150,14 @@ var Command = class Command {
   ) {
     let context;
     let started = false;
+    let stdout;
+    let stderr;
     try {
       context = this.#setupExec(hooks, caller ?? Backtrace.caller(1));
       started = true;
       this.#process = void 0;
       this.#exception = void 0;
       if (this.#args.length === 0) return this;
-      let stdout;
-      let stderr;
       const mergedOptions = Command.mergeStdio(options, [], 'inherit');
       if (Array.isArray(mergedOptions.stdio)) {
         if (mergedOptions.stdio[1] instanceof Stream) {
@@ -212,6 +212,8 @@ var Command = class Command {
       this.#stopwatch.stop();
       this.#exception = Exception.new(e);
       this.#appendExceptionMessage();
+      stdout?.end();
+      stderr?.end();
     } finally {
       this.#cleanupExec(hooks, context, started);
     }
