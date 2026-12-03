@@ -21,7 +21,7 @@ var Argument = class Argument {
   }
   constructor(name) {
     this.#name = name;
-    this.option('-h, --help', 'Display help', false);
+    this.option('-h, --help', 'Display help');
   }
   #addOption(flags, description, required, defaultValue = false, choices) {
     const aliases = flags.match(/--?[\w-]+/g) ?? [];
@@ -55,16 +55,13 @@ var Argument = class Argument {
     Logger.err(this.help());
     Process.abort(message, code);
   }
-  option(flags, description, defaultValue, choices) {
-    return this.#addOption(flags, description, false, defaultValue, choices);
+  option(flags, description, config) {
+    const defaultValue = config?.default ?? (/[<[][^>\]]+[>\]]/.test(flags) ? '' : false);
+    return this.#addOption(flags, description, false, defaultValue, config?.choices);
   }
-  requiredOption(
-    flags,
-    description,
-    defaultValue = /[<[][^>\]]+[>\]]/.test(flags) ? '' : false,
-    choices
-  ) {
-    return this.#addOption(flags, description, true, defaultValue, choices);
+  requiredOption(flags, description, config) {
+    const defaultValue = config?.default ?? (/[<[][^>\]]+[>\]]/.test(flags) ? '' : false);
+    return this.#addOption(flags, description, true, defaultValue, config?.choices);
   }
   command(usage, description) {
     this.#commandDefinitions.push({

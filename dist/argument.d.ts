@@ -1,3 +1,7 @@
+export type OptionConfig = {
+  default?: string | boolean;
+  choices?: readonly string[];
+};
 type CamelCase<Name extends string> = Name extends `${infer Head}-${infer Tail}`
   ? `${Head}${Capitalize<CamelCase<Tail>>}`
   : Name;
@@ -35,27 +39,46 @@ export declare class Argument<
   get args(): readonly string[];
   constructor(name: string);
   abort(message?: string, code?: number): never;
-  option<
-    const Flags extends string,
-    const Default extends string | boolean,
-    const Choices extends readonly string[] | undefined = undefined,
-  >(
+  option<const Flags extends string, const Config extends OptionConfig = OptionConfig>(
     flags: Flags,
     description: string,
-    defaultValue: Default,
-    choices?: Choices
-  ): Argument<Options & Record<OptionName<Flags>, OptionValues<Flags, Default, Choices>>>;
-  requiredOption<
-    const Flags extends string,
-    const Choices extends readonly string[] | undefined = undefined,
-  >(
-    flags: Flags,
-    description: string,
-    defaultValue?: string | boolean,
-    choices?: Choices
+    config?: Config
   ): Argument<
     Options &
-      Record<OptionName<Flags>, OptionValues<Flags, OptionValueType<Flags>, Choices>>
+      Record<
+        OptionName<Flags>,
+        OptionValues<
+          Flags,
+          Config extends {
+            default: infer Default extends string | boolean;
+          }
+            ? Default
+            : OptionValueType<Flags>,
+          Config['choices']
+        >
+      >
+  >;
+  requiredOption<
+    const Flags extends string,
+    const Config extends OptionConfig = OptionConfig,
+  >(
+    flags: Flags,
+    description: string,
+    config?: Config
+  ): Argument<
+    Options &
+      Record<
+        OptionName<Flags>,
+        OptionValues<
+          Flags,
+          Config extends {
+            default: infer Default extends string | boolean;
+          }
+            ? Default
+            : OptionValueType<Flags>,
+          Config['choices']
+        >
+      >
   >;
   command(usage: string, description: string): this;
   example(example: string): this;

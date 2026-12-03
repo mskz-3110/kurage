@@ -4,7 +4,13 @@ import { kurage } from 'kurage';
 const $ = kurage.spellbook;
 
 const files = [
-  ...$.glob(['dist/cli/*.js', 'examples/**/*.{js,sh}', 'tools/**/*.js', 'setup.js', 'update.js']),
+  ...$.glob([
+    'dist/cli/*.js',
+    'examples/**/*.{js,sh}',
+    'tools/**/*.js',
+    'setup.js',
+    'update.js',
+  ]),
 ];
 
 await (async () => {

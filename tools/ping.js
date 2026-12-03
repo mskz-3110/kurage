@@ -6,8 +6,8 @@ const $ = kurage.spellbook;
 const argument = kurage.argument
   .new($.selfBasename(import.meta.url))
   .requiredOption('--host <HOST>', 'Host name or IP address to ping')
-  .option('-c, --count <N>', 'Number of echo requests', '1')
-  .option('-w, --wait <SECONDS>', 'Reply timeout in seconds', '1')
+  .option('-c, --count <N>', 'Number of echo requests', { default: '1' })
+  .option('-w, --wait <SECONDS>', 'Reply timeout in seconds', { default: '1' })
   .parse(kurage.process.args);
 
 function getPingArgs(count, wait, host) {

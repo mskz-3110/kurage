@@ -18,7 +18,7 @@ const argument = kurage.argument
   .command('<file> [args...]', 'Run a file')
   .command('info-json', 'Show system information and output result as JSON')
   .command('txcl <files...>', 'Process file transclusions')
-  .option('-v, --version', 'Show version number', false)
+  .option('-v, --version', 'Show version number')
   .example(packageName)
   .example(`${packageName} repl`)
   .example(

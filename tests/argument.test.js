@@ -19,12 +19,14 @@ describe('Argument', () => {
   describe('option', () => {
     it('uses default option values when no options are provided', () => {
       const argument = Argument.new('test')
-        .option('-v, --verbose', 'Enable verbose output', false)
-        .option('-c, --color <type>', 'Set color mode', 'auto')
+        .option('-v, --verbose', 'Enable verbose output')
+        .option('--name <value>', 'Set a name')
+        .option('-c, --color <type>', 'Set color mode', { default: 'auto' })
         .parse([]);
 
       expect(argument.options.help).toBe(false);
       expect(argument.options.verbose).toBe(false);
+      expect(argument.options.name).toBe('');
       expect(argument.options.color).toBe('auto');
     });
 
@@ -38,8 +40,8 @@ describe('Argument', () => {
 
     it('replaces definitions with identical flags', () => {
       const argument = Argument.new('test')
-        .option('--verbose', 'Old description', false)
-        .option('--verbose', 'New description', true);
+        .option('--verbose', 'Old description')
+        .option('--verbose', 'New description', { default: true });
 
       expect(argument.help()).not.toContain('Old description');
       expect(argument.help()).toContain('New description');
@@ -48,7 +50,7 @@ describe('Argument', () => {
 
     it('aborts when flags are empty', () => {
       withProcessMocks(() => {
-        expect(() => Argument.new('test').option('', 'Invalid option', false)).toThrow(
+        expect(() => Argument.new('test').option('', 'Invalid option')).toThrow(
           'process.exit'
         );
       }, () => {
@@ -60,7 +62,7 @@ describe('Argument', () => {
   describe('parse', () => {
     it('accepts option aliases & values', () => {
       const argument = Argument.new('test')
-        .option('-v, --verbose', 'Enable verbose output', false)
+        .option('-v, --verbose', 'Enable verbose output')
         .requiredOption('-c, --color <type>', 'Set color mode')
         .parse(['-v', '--color', 'always']);
 
@@ -70,7 +72,7 @@ describe('Argument', () => {
 
     it('collects repeated option values in an array', () => {
       const argument = Argument.new('test')
-        .option('--value <value>', 'Input value', '')
+        .option('--value <value>', 'Input value')
         .parse(['--value', 'first', '--value', 'second', '--value', 'third']);
 
       expect(argument.options.value).toEqual(['first', 'second', 'third']);
@@ -100,7 +102,7 @@ describe('Argument', () => {
 
     it('resets options on each call', () => {
       const argument = Argument.new('test')
-        .option('-v, --verbose', 'Enable verbose output', false)
+        .option('-v, --verbose', 'Enable verbose output')
         .parse(['--verbose'])
         .parse([]);
 
@@ -162,7 +164,7 @@ describe('Argument', () => {
       const { exitCodes, messages } = withProcessMocks(({ exitCodes, messages }) => {
         expect(() => {
           Argument.new('test')
-            .requiredOption('--value <value>', 'Input value', 'a', ['a', 'b'])
+            .requiredOption('--value <value>', 'Input value', { default: 'a', choices: ['a', 'b'] })
             .parse(['--value', 'c']);
         }).toThrow('process.exit');
         return { exitCodes, messages };
@@ -193,7 +195,7 @@ describe('Argument', () => {
     it('formats usage, options, commands & examples', () => {
       const argument = Argument.new('test')
         .command('run <file>', 'Run a file')
-        .option('-v, --verbose', 'Enable verbose output', false)
+        .option('-v, --verbose', 'Enable verbose output')
         .example('test run file.js');
       const help = argument.help();
 

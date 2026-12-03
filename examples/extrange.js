@@ -8,7 +8,7 @@ const options = kurage.argument
   .requiredOption('-s, --start <TEXT>', 'Start marker')
   .requiredOption('-e, --end <TEXT>', 'End marker')
   .requiredOption('-f, --file <PATH>', 'Input file')
-  .option('-v, --invert', 'Print lines outside the range', false)
+  .option('-v, --invert', 'Print lines outside the range')
   .parse(kurage.process.args).options;
 
 await (async () => {

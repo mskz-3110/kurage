@@ -14,6 +14,11 @@ type OptionDefinition = {
   choices?: readonly string[];
 };
 
+export type OptionConfig = {
+  default?: string | boolean;
+  choices?: readonly string[];
+};
+
 type CommandDefinition = {
   usage: string;
   description: string;
@@ -74,7 +79,7 @@ export class Argument<Options extends { help: boolean } = { help: boolean }> {
 
   constructor(name: string) {
     this.#name = name;
-    this.option('-h, --help', 'Display help', false);
+    this.option('-h, --help', 'Display help');
   }
 
   #addOption(
@@ -122,38 +127,84 @@ export class Argument<Options extends { help: boolean } = { help: boolean }> {
     Process.abort(message, code);
   }
 
-  option<
-    const Flags extends string,
-    const Default extends string | boolean,
-    const Choices extends readonly string[] | undefined = undefined,
-  >(
+  option<const Flags extends string, const Config extends OptionConfig = OptionConfig>(
     flags: Flags,
     description: string,
-    defaultValue: Default,
-    choices?: Choices
+    config?: Config
   ): Argument<
-    Options & Record<OptionName<Flags>, OptionValues<Flags, Default, Choices>>
+    Options &
+      Record<
+        OptionName<Flags>,
+        OptionValues<
+          Flags,
+          Config extends { default: infer Default extends string | boolean }
+            ? Default
+            : OptionValueType<Flags>,
+          Config['choices']
+        >
+      >
   > {
-    return this.#addOption(flags, description, false, defaultValue, choices) as Argument<
-      Options & Record<OptionName<Flags>, OptionValues<Flags, Default, Choices>>
+    const defaultValue = config?.default ?? (/[<[][^>\]]+[>\]]/.test(flags) ? '' : false);
+    return this.#addOption(
+      flags,
+      description,
+      false,
+      defaultValue,
+      config?.choices
+    ) as Argument<
+      Options &
+        Record<
+          OptionName<Flags>,
+          OptionValues<
+            Flags,
+            Config extends { default: infer Default extends string | boolean }
+              ? Default
+              : OptionValueType<Flags>,
+            Config['choices']
+          >
+        >
     >;
   }
 
   requiredOption<
     const Flags extends string,
-    const Choices extends readonly string[] | undefined = undefined,
+    const Config extends OptionConfig = OptionConfig,
   >(
     flags: Flags,
     description: string,
-    defaultValue: string | boolean = /[<[][^>\]]+[>\]]/.test(flags) ? '' : false,
-    choices?: Choices
+    config?: Config
   ): Argument<
     Options &
-      Record<OptionName<Flags>, OptionValues<Flags, OptionValueType<Flags>, Choices>>
+      Record<
+        OptionName<Flags>,
+        OptionValues<
+          Flags,
+          Config extends { default: infer Default extends string | boolean }
+            ? Default
+            : OptionValueType<Flags>,
+          Config['choices']
+        >
+      >
   > {
-    return this.#addOption(flags, description, true, defaultValue, choices) as Argument<
+    const defaultValue = config?.default ?? (/[<[][^>\]]+[>\]]/.test(flags) ? '' : false);
+    return this.#addOption(
+      flags,
+      description,
+      true,
+      defaultValue,
+      config?.choices
+    ) as Argument<
       Options &
-        Record<OptionName<Flags>, OptionValues<Flags, OptionValueType<Flags>, Choices>>
+        Record<
+          OptionName<Flags>,
+          OptionValues<
+            Flags,
+            Config extends { default: infer Default extends string | boolean }
+              ? Default
+              : OptionValueType<Flags>,
+            Config['choices']
+          >
+        >
     >;
   }
 
