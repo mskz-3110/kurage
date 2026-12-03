@@ -3,10 +3,11 @@ const { kurage } = await import('kurage');
 
 const $ = kurage.spellbook;
 const project = $.absolute(
-  kurage.path.join([$.dirname($.urlToPath(import.meta.url)), '..'])
+  $.dirname($.urlToPath(import.meta.url))
 );
 
 await $.chdirAsync(project, async () => {
+  await kurage.$(['kurage', 'tools/dev-tools.js', 'install']);
   await kurage.$(['mise', 'install']);
   await kurage.$(['pnpm', 'run', 'install:frozen']);
 });
