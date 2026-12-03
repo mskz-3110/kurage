@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-const { kurage } = await import('kurage');
+import { kurage } from 'kurage';
 
 const $ = kurage.spellbook;
-const project = $.absolute(
-  kurage.path.join([$.dirname($.urlToPath(import.meta.url)), '..'])
-);
+
+const project = $.selfDir(import.meta.url, '..');
 const isWindows = process.platform === 'win32';
 const actions = new Map([
   ['install', installAsync],
@@ -140,7 +139,7 @@ async function uninstallAsync() {
 }
 
 const argument = kurage.argument
-  .new($.basename($.urlToPath(import.meta.url)))
+  .new($.selfBasename(import.meta.url))
   .option('-v, --version', 'Show version information', false)
   .command('install', 'Install dev tools')
   .command('uninstall', 'Uninstall dev tools')

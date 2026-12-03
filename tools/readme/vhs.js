@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-const { kurage } = await import('kurage');
+import { kurage } from 'kurage';
+
 const $ = kurage.spellbook;
 
-const __FILE__ = $.urlToPath(import.meta.url);
 const paths =
   0 < kurage.process.args.length
     ? kurage.process.args
-    : $.glob(kurage.path.join([$.dirname(__FILE__), 'vhs', '*.tape']));
-for (const path of paths) {
-  await kurage.$(['vhs', path]);
-}
+    : $.glob(kurage.path.join([$.selfDir(import.meta.url), 'vhs', '*.tape']));
+
+await (async () => {
+  for (const path of paths) {
+    await kurage.$(['vhs', path]);
+  }
+})();

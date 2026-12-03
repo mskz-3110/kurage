@@ -150,10 +150,12 @@ kurage txcl README.md
 kurage eval "kurage.logger.out($.read('README.md'));"
 ```
 
-REPL では `kurage` をグローバル変数として使えます。スクリプトでは次のようにインポートします。
+REPL では `kurage` をグローバル変数として使えます。通常の ES Module スクリプトでは静的にインポートします。
 
 ```js
-const { kurage } = await import('kurage');
+import { kurage } from 'kurage';
+
+const $ = kurage.spellbook;
 ```
 
 インポートした `kurage` の `$out` メソッドは、外部コマンドの標準出力を文字列として返します。

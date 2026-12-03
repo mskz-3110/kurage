@@ -123,6 +123,15 @@ var Spellbook = class Spellbook {
   static urlToPath(url) {
     return urlModule.fileURLToPath(url);
   }
+  static selfDir(url, relativePath = '.') {
+    return pathModule.resolve(
+      pathModule.dirname(urlModule.fileURLToPath(url)),
+      relativePath
+    );
+  }
+  static selfBasename(url) {
+    return pathModule.basename(urlModule.fileURLToPath(url));
+  }
   static dirname(path) {
     return pathModule.parse(path).dir;
   }

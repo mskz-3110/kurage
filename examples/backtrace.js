@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-const { kurage } = await import('kurage');
-const { inspect } = await import('node:util');
+import { inspect } from 'node:util';
+import { kurage } from 'kurage';
 
 const offset = parseInt(kurage.process.args[0] ?? '0', 10) || 0;
-kurage.logger.out(inspect({ offset }));
 
-kurage.logger.out(kurage.backtrace.new(offset).toString());
-kurage.logger.out('');
+await (async () => {
+  kurage.logger.out(inspect({ offset }));
 
-const checkAsync = async () => {
-  kurage.logger.out(new kurage.backtrace(offset).toString());
-};
-await checkAsync();
+  kurage.logger.out(kurage.backtrace.new(offset).toString());
+  kurage.logger.out('');
+
+  const checkAsync = async () => {
+    kurage.logger.out(new kurage.backtrace(offset).toString());
+  };
+  await checkAsync();
+})();

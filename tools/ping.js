@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-const { kurage } = await import('kurage');
+import { kurage } from 'kurage';
+
 const $ = kurage.spellbook;
 
 const argument = kurage.argument
-  .new($.basename($.urlToPath(import.meta.url)))
+  .new($.selfBasename(import.meta.url))
   .requiredOption('--host <HOST>', 'Host name or IP address to ping')
   .option('-c, --count <N>', 'Number of echo requests', '1')
   .option('-w, --wait <SECONDS>', 'Reply timeout in seconds', '1')

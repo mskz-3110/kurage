@@ -1,7 +1,10 @@
 #!/usr/bin/env node
-const { kurage } = await import('kurage');
+import { kurage } from 'kurage';
 
 const names = ['debug', 'info', 'warn', 'error'];
-for (const name of names) {
-  kurage.log(name, [name]);
-}
+
+await (async () => {
+  for (const name of names) {
+    kurage.log(name, [name]);
+  }
+})();

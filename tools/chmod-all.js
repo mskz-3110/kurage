@@ -1,9 +1,15 @@
 #!/usr/bin/env node
-const { kurage } = await import('kurage');
+import { kurage } from 'kurage';
+
 const $ = kurage.spellbook;
 
-const files = [...$.glob(['dist/cli/*.js', 'examples/**/*.{js,sh}', 'tools/**/*.js', 'setup.js'])];
-kurage.logger.out(JSON.stringify(files, null, 2));
+const files = [
+  ...$.glob(['dist/cli/*.js', 'examples/**/*.{js,sh}', 'tools/**/*.js', 'setup.js', 'update.js']),
+];
 
-await kurage.$(['chmod', '+x', ...files]);
-await kurage.$(['git', 'update-index', '--chmod=+x', ...files]);
+await (async () => {
+  kurage.logger.out(JSON.stringify(files, null, 2));
+
+  await kurage.$(['chmod', '+x', ...files]);
+  await kurage.$(['git', 'update-index', '--chmod=+x', ...files]);
+})();

@@ -247,6 +247,26 @@ describe('Spellbook', () => {
     });
   });
 
+  describe('selfDir', () => {
+    it('returns the directory of the calling module when the relative path is omitted', () => {
+      expect(Spellbook.selfDir(import.meta.url)).toBe(pathModule.dirname(Spellbook.urlToPath(import.meta.url)));
+    });
+
+    it('resolves a relative path from the calling module directory', () => {
+      const moduleDir = pathModule.dirname(Spellbook.urlToPath(import.meta.url));
+      expect(Spellbook.selfDir(import.meta.url, '..')).toBe(pathModule.resolve(moduleDir, '..'));
+      expect(Spellbook.selfDir(import.meta.url, '../..')).toBe(pathModule.resolve(moduleDir, '../..'));
+    });
+  });
+
+  describe('selfBasename', () => {
+    it('returns the calling module basename including its extension', () => {
+      expect(Spellbook.selfBasename(import.meta.url)).toBe(
+        pathModule.basename(Spellbook.urlToPath(import.meta.url))
+      );
+    });
+  });
+
   describe('path name helpers', () => {
     it('returns directory, file name & extension components', () => {
       const file = pathModule.join(dir, 'name.test.txt');

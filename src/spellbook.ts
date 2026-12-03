@@ -201,6 +201,17 @@ export class Spellbook {
     return urlModule.fileURLToPath(url);
   }
 
+  static selfDir(url: string | URL, relativePath: string = '.'): string {
+    return pathModule.resolve(
+      pathModule.dirname(urlModule.fileURLToPath(url)),
+      relativePath
+    );
+  }
+
+  static selfBasename(url: string | URL): string {
+    return pathModule.basename(urlModule.fileURLToPath(url));
+  }
+
   static dirname(path: string): string {
     return pathModule.parse(path).dir;
   }

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-const { kurage } = await import('kurage');
+import { kurage } from 'kurage';
+
 const $ = kurage.spellbook;
 
 const argument = kurage.argument
-  .new($.basename($.urlToPath(import.meta.url)))
+  .new($.selfBasename(import.meta.url))
   .command('<version>', 'Deprecate a published package version')
   .parse(kurage.process.args);
 

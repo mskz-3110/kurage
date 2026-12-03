@@ -13,6 +13,8 @@ Kurage用スクリプトを簡潔かつ正確に生成し、実行・検証・�
 
 - 要求を満たすために必要最小限のコードを生成する。
 - Kurageの機能を適切に使用する。
+- 通常のスクリプトでは `import { kurage } from 'kurage';` で静的にインポートする。
+- `spellbook` API を使う場合は `const $ = kurage.spellbook;` として参照する。静的 import 群の後に空行を1行置いて `$` を宣言し、その直後にも空行を1行入れる。`spellbook` API を使わない場合は、この宣言を追加しない。
 - CLI引数を扱う場合は、実行中のスクリプトのファイル名（拡張子込み）を `kurage.argument.new` の第1引数に指定する。`kurage.argument.new($.basename($.urlToPath(import.meta.url)))` のように取得する。
 - 引数定義・`.parse(...)`・定数など、メイン処理の実行に先立って確定できる準備はIIFE外に置く。
 - スクリプトのメイン処理は `await (async () => { ... })();` にまとめる。
