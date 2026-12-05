@@ -3,7 +3,7 @@ import { kurage } from 'kurage';
 
 const $ = kurage.spellbook;
 
-const project = $.selfDir(import.meta.url, '..');
+const project = $.selfDir(import.meta.url);
 const isWindows = process.platform === 'win32';
 const actions = new Map([
   ['install', installAsync],

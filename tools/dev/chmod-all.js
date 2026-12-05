@@ -10,6 +10,7 @@ const files = [
     'tools/**/*.js',
     'setup.js',
     'update.js',
+    'dev-tools.js',
   ]),
 ];
 

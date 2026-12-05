@@ -56,7 +56,7 @@ jobs:
         run: pnpm publish --provenance
 
       - name: Build binary archives
-        run: node tools/build-bin.js
+        run: node tools/dev/build-bin-all.js
 
       - name: Create github release and upload binary archives
         run: |

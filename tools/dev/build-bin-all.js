@@ -10,7 +10,7 @@ const targets =
     : kurage.process.args;
 
 await (async () => {
-  await $.chdirAsync($.selfDir(import.meta.url, '..'), async () => {
+  await $.chdirAsync($.selfDir(import.meta.url, '../..'), async () => {
     for (const target of targets) {
       const isWindows = target.includes('windows');
       const outputName = isWindows ? `${packageName}.exe` : packageName;
