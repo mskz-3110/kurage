@@ -85,7 +85,7 @@ async function installAsync() {
 
   await $.chdirAsync(project, async () => {
     await kurage.$([localMise, 'install']);
-    await kurage.$([localMise, 'use', '-g', 'direnv']);
+    await kurage.$([localMise, 'use', 'direnv']);
     await $.mkdirAsync(kurage.path.join([process.env.HOME, '.config', 'direnv']), () => {
       $.write(
         'direnv.toml',
@@ -104,11 +104,17 @@ async function installAsync() {
   for (const [shell, path] of Object.entries(rcPaths)) {
     let updated = false;
     if (
-      await addRcActionAsync(path, 'mise', `eval "$(${localMise} activate ${shell})"`)
+      await addRcActionAsync(path, 'mise', `eval "$(\$HOME/.local/bin/mise activate ${shell})"`)
     ) {
       updated = true;
     }
-    if (await addRcActionAsync(path, 'direnv', `eval "$(direnv hook ${shell})"`)) {
+    if (
+      await addRcActionAsync(
+        path,
+        'direnv',
+        `if [ -f "$PWD/.envrc" ]; then eval "$(direnv hook ${shell})"; fi`
+      )
+    ) {
       updated = true;
     }
     if (updated) {
@@ -125,11 +131,17 @@ async function uninstallAsync() {
   for (const [shell, path] of Object.entries(rcPaths)) {
     let updated = false;
     if (
-      await removeRcActionAsync(path, 'mise', `eval "$(${localMise} activate ${shell})"`)
+      await removeRcActionAsync(path, 'mise', `eval "$(\$HOME/.local/bin/mise activate ${shell})"`)
     ) {
       updated = true;
     }
-    if (await removeRcActionAsync(path, 'direnv', `eval "$(direnv hook ${shell})"`)) {
+    if (
+      await removeRcActionAsync(
+        path,
+        'direnv',
+        `if [ -f "$PWD/.envrc" ]; then eval "$(direnv hook ${shell})"; fi`
+      )
+    ) {
       updated = true;
     }
     if (updated) {
