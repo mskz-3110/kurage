@@ -26,6 +26,7 @@ export declare class Spellbook {
   static mkdirAsync(dir: string, block?: DirBlock): Promise<string>;
   static tmpdirAsync(block?: DirBlock): Promise<string>;
   static uuid(): string;
+  static format(template: string, values: Record<string, unknown>): string;
   static findIndex<T>(
     values: readonly T[],
     predicate: (value: T, index: number, values: readonly T[]) => boolean,

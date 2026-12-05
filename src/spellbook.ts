@@ -89,6 +89,38 @@ export class Spellbook {
     return cryptoModule.randomUUID();
   }
 
+  static format(template: string, values: Record<string, unknown>): string {
+    return template.replace(/\{\{|\}\}|\{([^{}]+)\}/g, (match, expression?: string) => {
+      if (expression == null) {
+        return match === '{{' ? '{' : '}';
+      }
+
+      const [name, format, ...rest] = expression.split(':');
+      if (name === '' || rest.length > 0) {
+        return match;
+      }
+      if (!Object.hasOwn(values, name!)) {
+        return match;
+      }
+
+      const value = values[name!];
+      if (format == null) {
+        return String(value);
+      }
+      if (format.length === 0) {
+        return match;
+      }
+      if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+        return match;
+      }
+
+      if (value < 0) {
+        return `-${String(-value).padStart(format.length, format)}`;
+      }
+      return String(value).padStart(format.length, format);
+    });
+  }
+
   static findIndex<T>(
     values: readonly T[],
     predicate: (value: T, index: number, values: readonly T[]) => boolean,

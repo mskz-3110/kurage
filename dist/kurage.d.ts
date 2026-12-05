@@ -15,6 +15,8 @@ import { Spellbook } from './spellbook.js';
 import { Stopwatch } from './stopwatch.js';
 import { Time } from './time.js';
 import { Transcluder } from './transcluder.js';
+
+export type { TimeFields } from './time.js';
 export type PackageJson = {
   name: string;
   version: string;

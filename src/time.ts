@@ -1,3 +1,13 @@
+export type TimeFields = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+  millisecond: number;
+};
+
 export class Time {
   static #options: Intl.DateTimeFormatOptions = {
     year: '2-digit',
@@ -84,5 +94,17 @@ export class Time {
 
   toString(formatter: Intl.DateTimeFormat = Time.formatter): string {
     return formatter.format(this.#date);
+  }
+
+  fields(): TimeFields {
+    return {
+      year: this.#date.getFullYear(),
+      month: this.#date.getMonth() + 1,
+      day: this.#date.getDate(),
+      hour: this.#date.getHours(),
+      minute: this.#date.getMinutes(),
+      second: this.#date.getSeconds(),
+      millisecond: this.#date.getMilliseconds(),
+    };
   }
 }

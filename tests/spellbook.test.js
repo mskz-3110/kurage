@@ -113,6 +113,32 @@ describe('Spellbook', () => {
     });
   });
 
+  describe('format', () => {
+    it('interpolates values and zero-pads safe integers', () => {
+      expect(
+        Spellbook.format('{year:00}{month:00}{day:00}_{hour:00}{minute:00}{second:00}', {
+          year: 6,
+          month: 12,
+          day: 5,
+          hour: 8,
+          minute: 9,
+          second: 7,
+        })
+      ).toBe('061205_080907');
+      expect(Spellbook.format('hello {name}', { name: 'kurage' })).toBe('hello kurage');
+      expect(Spellbook.format('{{{value}}}', { value: 1 })).toBe('{1}');
+      expect(Spellbook.format('{value:000}', { value: -7 })).toBe('-007');
+      expect(Spellbook.format('{year:  }', { year: 6 })).toBe(' 6');
+      expect(Spellbook.format('{value:ab}', { value: 3 })).toBe('a3');
+    });
+
+    it('leaves missing values and invalid placeholders unchanged', () => {
+      expect(
+        Spellbook.format('{missing} {value:00:00} {value:ab} {value:}', { value: 1.5 })
+      ).toBe('{missing} {value:00:00} {value:ab} {value:}');
+    });
+  });
+
   describe('findIndex', () => {
     it('returns the first matching index from the requested position', () => {
       const values = ['a', 'b', 'c'];

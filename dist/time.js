@@ -61,6 +61,17 @@ var Time = class Time {
   toString(formatter = Time.formatter) {
     return formatter.format(this.#date);
   }
+  fields() {
+    return {
+      year: this.#date.getFullYear(),
+      month: this.#date.getMonth() + 1,
+      day: this.#date.getDate(),
+      hour: this.#date.getHours(),
+      minute: this.#date.getMinutes(),
+      second: this.#date.getSeconds(),
+      millisecond: this.#date.getMilliseconds(),
+    };
+  }
 };
 
 export { Time };

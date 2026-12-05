@@ -62,4 +62,18 @@ describe('Time', () => {
     const formatter = new Intl.DateTimeFormat('en-US');
     expect(time.toString(formatter)).toBe(formatter.format(time.date));
   });
+
+  it('returns the local date and time fields', () => {
+    const time = Time.new();
+
+    expect(time.fields()).toEqual({
+      year: time.date.getFullYear(),
+      month: time.date.getMonth() + 1,
+      day: time.date.getDate(),
+      hour: time.date.getHours(),
+      minute: time.date.getMinutes(),
+      second: time.date.getSeconds(),
+      millisecond: time.date.getMilliseconds(),
+    });
+  });
 });

@@ -1,3 +1,12 @@
+export type TimeFields = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+  millisecond: number;
+};
 export declare class Time {
   #private;
   static get formatter(): Intl.DateTimeFormat;
@@ -10,4 +19,5 @@ export declare class Time {
   constructor();
   since(baseTime: Time): number;
   toString(formatter?: Intl.DateTimeFormat): string;
+  fields(): TimeFields;
 }

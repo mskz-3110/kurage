@@ -58,6 +58,20 @@ var Spellbook = class Spellbook {
   static uuid() {
     return cryptoModule.randomUUID();
   }
+  static format(template, values) {
+    return template.replace(/\{\{|\}\}|\{([^{}]+)\}/g, (match, expression) => {
+      if (expression == null) return match === '{{' ? '{' : '}';
+      const [name, format, ...rest] = expression.split(':');
+      if (name === '' || rest.length > 0) return match;
+      if (!Object.hasOwn(values, name)) return match;
+      const value = values[name];
+      if (format == null) return String(value);
+      if (format.length === 0) return match;
+      if (typeof value !== 'number' || !Number.isSafeInteger(value)) return match;
+      if (value < 0) return `-${String(-value).padStart(format.length, format)}`;
+      return String(value).padStart(format.length, format);
+    });
+  }
   static findIndex(values, predicate, fromIndex = 0) {
     for (let index = Math.max(0, fromIndex); index < values.length; index += 1)
       if (predicate(values[index], index, values)) return index;
