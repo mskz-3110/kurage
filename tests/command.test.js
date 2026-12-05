@@ -49,6 +49,39 @@ describe('Command', () => {
     });
   });
 
+  describe('find', () => {
+    it('returns the first command that succeeds', async () => {
+      await expect(Command.find([process.execPath], 'fallback')).resolves.toBe(
+        process.execPath
+      );
+    });
+
+    it('checks the next command after a candidate fails', async () => {
+      const command = await Command.find([unavailableCommand, process.execPath]);
+
+      expect(command).toBe(process.execPath);
+    });
+
+    it('returns the fallback when all candidates fail', async () => {
+      await expect(Command.find([unavailableCommand], 'fallback')).resolves.toBe(
+        'fallback'
+      );
+    });
+
+    it('returns undefined when all candidates fail and fallback is omitted', async () => {
+      await expect(Command.find([unavailableCommand])).resolves.toBeUndefined();
+    });
+
+    it('does not log candidate executions', async () => {
+      const logNames = [];
+      mockLoggerWrite(logNames, (name) => name);
+
+      await Command.find([process.execPath]);
+
+      expect(logNames).toEqual([]);
+    });
+  });
+
   describe('stream', () => {
     it('exposes Stream as a readable PassThrough', async () => {
       const stream = Command.stream.new();

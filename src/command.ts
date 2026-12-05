@@ -114,6 +114,22 @@ export class Command {
     return new Command(...args);
   }
 
+  static async find(
+    commandNames: readonly string[],
+    fallback?: string
+  ): Promise<string | undefined> {
+    for (const commandName of commandNames) {
+      const command = await Command.new([commandName, '--version']).execAsync(
+        { stdio: 'ignore' },
+        {}
+      );
+      if (command.exitCode === 0) {
+        return commandName;
+      }
+    }
+    return fallback;
+  }
+
   static async loggingActionAsync(
     args: readonly string[],
     action: () => unknown | Promise<unknown>

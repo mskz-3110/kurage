@@ -13,6 +13,14 @@ const rcPaths = {
   bash: kurage.path.join([process.env.HOME, '.bashrc']),
   zsh: kurage.path.join([process.env.HOME, '.zshrc']),
 };
+const rcActionStart = '# kurage-start';
+const rcActionEnd = '# kurage-end';
+const rcActionCode = kurage.line.join(
+  [
+    'eval "$(\$HOME/.local/bin/mise activate {shell})"',
+    'eval "$(direnv hook {shell})"',
+  ]
+);
 const localMise = kurage.path.join([process.env.HOME, '.local', 'bin', 'mise']);
 const installerUrls = {
   mise: 'https://mise.run',
@@ -30,47 +38,39 @@ async function installActionAsync(name, action) {
   }
 }
 
-async function updateRcActionAsync(path, name, action) {
+async function updateRcActionAsync(path, action) {
   if (!$.exists(path)) {
     return false;
   }
 
   const lines = await $.readLinesAsync(path);
   const builder = kurage.line.builder.new(lines);
-  await action(builder, `# kurage-${name}-start`, `# kurage-${name}-end`);
-  if (!kurage.transcluder.equals(lines, builder.lines)) {
-    $.write(path, kurage.line.join(builder.lines));
-    return true;
+  await action(builder);
+  if (kurage.transcluder.equals(lines, builder.lines)) {
+    return false;
   }
 
-  return false;
+  $.write(path, kurage.line.join(builder.lines));
+  return true;
 }
 
-async function addRcActionAsync(path, name, code) {
-  return await updateRcActionAsync(path, name, async (builder, start, end) => {
-    if (0 <= $.findIndex(builder.lines, (line) => line === code)) {
-      return;
-    }
-
+async function addRcActionAsync(path, code) {
+  return await updateRcActionAsync(path, async (builder) => {
     builder.lines = $.squeezeBlankLines(
-      await $.extrangeAsync(builder.lines, start, end, true)
+      await $.extrangeAsync(builder.lines, rcActionStart, rcActionEnd, true)
     );
-    builder
-      .line('', 0 < builder.lines.length)
-      .line(start)
-      .line(code)
-      .line(end);
+    builder.line('', 0 < builder.lines.length).line(rcActionStart);
+    for (const line of kurage.line.split(code)) {
+      builder.line(line);
+    }
+    builder.line(rcActionEnd);
   });
 }
 
-async function removeRcActionAsync(path, name, code) {
-  return await updateRcActionAsync(path, name, async (builder, start, end) => {
-    if ($.findIndex(builder.lines, (line) => line === code) < 0) {
-      return;
-    }
-
+async function removeRcActionAsync(path) {
+  return await updateRcActionAsync(path, async (builder) => {
     builder.lines = $.squeezeBlankLines(
-      await $.extrangeAsync(builder.lines, start, end, true)
+      await $.extrangeAsync(builder.lines, rcActionStart, rcActionEnd, true)
     );
   });
 }
@@ -85,7 +85,7 @@ async function installAsync() {
 
   await $.chdirAsync(project, async () => {
     await kurage.$([localMise, 'install']);
-    await kurage.$([localMise, 'use', 'direnv']);
+    await kurage.$([localMise, 'use', '-g', 'direnv']);
     await $.mkdirAsync(kurage.path.join([process.env.HOME, '.config', 'direnv']), () => {
       $.write(
         'direnv.toml',
@@ -102,21 +102,10 @@ async function installAsync() {
   });
 
   for (const [shell, path] of Object.entries(rcPaths)) {
-    let updated = false;
-    if (
-      await addRcActionAsync(path, 'mise', `eval "$(\$HOME/.local/bin/mise activate ${shell})"`)
-    ) {
-      updated = true;
-    }
-    if (
-      await addRcActionAsync(
-        path,
-        'direnv',
-        `if [ -f "$PWD/.envrc" ]; then eval "$(direnv hook ${shell})"; fi`
-      )
-    ) {
-      updated = true;
-    }
+    const updated = await addRcActionAsync(
+      path,
+      rcActionCode.replaceAll('{shell}', shell)
+    );
     if (updated) {
       kurage.logger.out(kurage.color.paint('cyan', `source ${path}`));
     }
@@ -128,22 +117,8 @@ async function uninstallAsync() {
     $.remove(path);
   }
 
-  for (const [shell, path] of Object.entries(rcPaths)) {
-    let updated = false;
-    if (
-      await removeRcActionAsync(path, 'mise', `eval "$(\$HOME/.local/bin/mise activate ${shell})"`)
-    ) {
-      updated = true;
-    }
-    if (
-      await removeRcActionAsync(
-        path,
-        'direnv',
-        `if [ -f "$PWD/.envrc" ]; then eval "$(direnv hook ${shell})"; fi`
-      )
-    ) {
-      updated = true;
-    }
+  for (const path of Object.values(rcPaths)) {
+    const updated = await removeRcActionAsync(path);
     if (updated) {
       kurage.logger.out(kurage.color.paint('cyan', 'exit'));
     }

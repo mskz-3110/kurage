@@ -4,7 +4,11 @@ const $ = kurage.spellbook;
 
 await (async () => {
   await $.chdirAsync($.selfDir(import.meta.url), async () => {
-    await kurage.$(['kurage', 'dev-tools.js', 'install']);
+    await kurage.$([
+      await kurage.command.find(['bun', 'node'], 'kurage'),
+      'dev-tools.js',
+      'install',
+    ]);
     await kurage.$(['mise', 'install']);
     await kurage.$(['pnpm', 'run', 'install:frozen']);
   });

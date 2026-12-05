@@ -82,6 +82,15 @@ var Command = class Command {
   static new(...args) {
     return new Command(...args);
   }
+  static async find(commandNames, fallback) {
+    for (const commandName of commandNames)
+      if (
+        (await Command.new([commandName, '--version']).execAsync({ stdio: 'ignore' }, {}))
+          .exitCode === 0
+      )
+        return commandName;
+    return fallback;
+  }
   static async loggingActionAsync(args, action) {
     const command = Command.new(args);
     command.#stopwatch.start();

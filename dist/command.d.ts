@@ -21,6 +21,10 @@ export declare class Command {
     defaultStdio: StdioOptions
   ): SpawnOptions;
   static new(...args: ConstructorParameters<typeof Command>): Command;
+  static find(
+    commandNames: readonly string[],
+    fallback?: string
+  ): Promise<string | undefined>;
   static loggingActionAsync(
     args: readonly string[],
     action: () => unknown | Promise<unknown>
