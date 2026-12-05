@@ -121,6 +121,49 @@ describe('Command', () => {
     });
   });
 
+  describe('stdin', () => {
+    it('pipes a Stream to child stdin', async () => {
+      const input = Command.stream.new();
+      input.end('command stdin');
+      const stdout = Command.stream.new();
+      const stdoutBuffer = stdout.buffer();
+      const command = await Command.new([
+        process.execPath,
+        '-e',
+        'process.stdin.pipe(process.stdout)',
+      ]).execAsync({ stdio: [input, stdout, 'ignore'] }, {});
+
+      expect(command.exitCode).toBe(0);
+      expect((await stdoutBuffer).toString()).toBe('command stdin');
+    });
+
+    it('pipes a generic Readable to child stdin', async () => {
+      const input = streamModule.Readable.from(['first', 'second']);
+      const stdout = Command.stream.new();
+      const stdoutBuffer = stdout.buffer();
+      const command = await Command.new([
+        process.execPath,
+        '-e',
+        'process.stdin.pipe(process.stdout)',
+      ]).execAsync({ stdio: [input, stdout, 'ignore'] }, {});
+
+      expect(command.exitCode).toBe(0);
+      expect((await stdoutBuffer).toString()).toBe('firstsecond');
+    });
+
+    it('destroys the input Stream if spawning fails', async () => {
+      const input = Command.stream.new();
+      input.end('input');
+      const command = await Command.new([unavailableCommand]).execAsync(
+        { stdio: [input, 'ignore', 'ignore'] },
+        {}
+      );
+
+      expect(command.exception?.error.message).toContain(unavailableCommand);
+      expect(input.destroyed).toBe(true);
+    });
+  });
+
   describe('execAsync', () => {
     it('uses the default logging hooks', async () => {
       const names = [];

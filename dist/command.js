@@ -1,5 +1,5 @@
 import childProcessModule from 'node:child_process';
-import { PassThrough } from 'node:stream';
+import { PassThrough, Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { finished } from 'node:stream/promises';
 import { Backtrace } from './backtrace.js';
@@ -159,6 +159,7 @@ var Command = class Command {
   ) {
     let context;
     let started = false;
+    let stdin;
     let stdout;
     let stderr;
     try {
@@ -169,6 +170,10 @@ var Command = class Command {
       if (this.#args.length === 0) return this;
       const mergedOptions = Command.mergeStdio(options, [], 'inherit');
       if (Array.isArray(mergedOptions.stdio)) {
+        if (mergedOptions.stdio[0] instanceof Readable) {
+          stdin = mergedOptions.stdio[0];
+          mergedOptions.stdio[0] = 'pipe';
+        }
         if (mergedOptions.stdio[1] instanceof Stream) {
           stdout = mergedOptions.stdio[1];
           mergedOptions.stdio[1] = 'pipe';
@@ -183,6 +188,7 @@ var Command = class Command {
         this.#args.slice(1),
         mergedOptions
       );
+      if (this.#process.stdin != null && stdin != null) stdin.pipe(this.#process.stdin);
       if (this.#process.stdout != null && stdout != null)
         this.#process.stdout.pipe(stdout);
       if (this.#process.stderr != null && stderr != null)
@@ -207,6 +213,7 @@ var Command = class Command {
           this.#exception.error.stack = this.#exception.error.message;
           this.#process.stdout?.destroy();
           this.#process.stderr?.destroy();
+          stdin?.destroy();
           stdout?.end();
           stderr?.end();
           resolve();
@@ -221,6 +228,7 @@ var Command = class Command {
       this.#stopwatch.stop();
       this.#exception = Exception.new(e);
       this.#appendExceptionMessage();
+      stdin?.destroy();
       stdout?.end();
       stderr?.end();
     } finally {

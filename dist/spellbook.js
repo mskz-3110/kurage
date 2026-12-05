@@ -3,10 +3,12 @@ import fsModule from 'node:fs';
 import osModule from 'node:os';
 import pathModule from 'node:path';
 import readlineModule from 'node:readline';
+import { createInterface } from 'node:readline/promises';
 import urlModule from 'node:url';
 import utilModule from 'node:util';
 import { Bytes } from './bytes.js';
 import { Color } from './color.js';
+import { Line } from './line.js';
 import { Path } from './path.js';
 
 var DownloadError = class extends Error {
@@ -190,6 +192,9 @@ var Spellbook = class Spellbook {
   static read(path, encoding = 'utf8') {
     return fsModule.readFileSync(path, { encoding });
   }
+  static readStream(path, options) {
+    return fsModule.createReadStream(pathModule.resolve(path), options);
+  }
   static async readStreamLinesAsync(stream) {
     const lines = [];
     for await (const line of readlineModule.createInterface({
@@ -198,6 +203,37 @@ var Spellbook = class Spellbook {
     }))
       lines.push(line);
     return lines;
+  }
+  static async promptAsync(block) {
+    const input = process.stdin;
+    const output = process.stdout;
+    const prompt = createInterface({
+      input,
+      output,
+      terminal: false,
+    });
+    const ask = async (message, hidden) => {
+      if (hidden && (!input.isTTY || input.setRawMode == null))
+        throw new Error('Hidden input requires an interactive terminal.');
+      output.write(message);
+      const wasRaw = input.isRaw;
+      if (hidden) input.setRawMode(true);
+      try {
+        const value = await prompt.question('');
+        if (hidden) output.write(Line.eol);
+        return value;
+      } finally {
+        if (hidden) input.setRawMode(wasRaw);
+      }
+    };
+    try {
+      return await block(
+        (message) => ask(message, false),
+        (message) => ask(message, true)
+      );
+    } finally {
+      prompt.close();
+    }
   }
   static async readLinesAsync(path, encoding = 'utf8') {
     return Spellbook.readStreamLinesAsync(

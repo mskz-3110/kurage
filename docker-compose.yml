@@ -34,6 +34,28 @@ services:
       - kurage_coverage:/workspaces/kurage/coverage
     environment:
       - TZ=UTC
+  ssh:
+    hostname: ssh
+    image: kurage-ssh
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: ssh
+      args:
+        - WORKDIR=/workspaces/kurage
+    working_dir: /workspaces/kurage
+    volumes:
+      - ./:/workspaces/kurage
+      - kurage_node_modules:/workspaces/kurage/node_modules
+      - kurage_coverage:/workspaces/kurage/coverage
+    environment:
+      - TZ=UTC
+    ports:
+      - "127.0.0.1::2222"
+    tmpfs:
+      - /run
+    logging:
+      driver: none
 volumes:
   kurage_node_modules:
   kurage_coverage:

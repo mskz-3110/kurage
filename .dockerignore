@@ -1,0 +1,10 @@
+# <!-- :< .gitignore { -->
+.*.md
+node_modules
+/bin/*
+/coverage
+.envrc.local
+.*.json
+# <!-- :} -->
+.git
+dist

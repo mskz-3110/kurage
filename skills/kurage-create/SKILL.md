@@ -11,6 +11,23 @@ Kurage用スクリプトを簡潔かつ正確に生成し、実行・検証・�
 
 ## 生成前に確認すること
 
+### Kurage API の確認
+
+- ファイル、パス、色、プロセスなどの機能を使う前に、Kurage が提供する API を確認して優先する。例えばファイル操作は `kurage.spellbook` の `read`、`write`、`exists`、`stat`、`copy`、`rename`、`remove`、パス操作は `absolute`、`relative`、`dirname`、`basename` や `kurage.path`、色付けは `kurage.color.paint`、`kurage.color.get` を確認する。
+- Kurage の公開 API を調べるには、`kurage eval "kurage.logger.out(kurage.spellbook.inspect(kurage));"` を使う。必要なら `kurage.spellbook.inspect(kurage.<対象>)` のように対象を絞って確認する。
+- 外部コマンドを実行して失敗時に終了する場合は `kurage.$(args, options)` を使う。
+- データを子プロセスの標準入力へ渡す場合はReadable Streamを `stdio[0]` に指定する。CommandがそのStreamを子プロセスのstdinへpipeする。
+
+```js
+await kurage.$(['command', ...args], {
+  stdio: [$.readStream(path), 'inherit', 'inherit'],
+});
+```
+
+- `$.readStream(path)` はファイルを逐次読み込み、大きな入力も全体をメモリに載せずに渡せる。必要なKurage APIを先に確認し、相当機能がない箇所だけ標準APIで補う。
+- API の有無や使い方が不明な場合は、Node.js 標準 API を推測で選ばず、Kurage の実装・型・既存利用例を検索してから判断する。
+- Kurage に相当機能がない場合や、権限・一時領域など OS 固有の機能が必要な場合は、理由に合う Node.js 標準 API を使ってよい。
+
 ### CLI引数を使うスクリプト
 
 CLI引数を使う場合は、次の形を必ず使う。引数パーサーの名前を固定文字列にせず、実行中スクリプトのファイル名（拡張子込み）から取得する。
@@ -44,7 +61,7 @@ const argument = kurage.argument
 - スクリプトのメイン処理は `await (async () => { ... })();` にまとめる。
 - 不必要な抽象化、コメント、回避策を避ける。
 - 独立して理解・検証できる処理は小さな関数に分ける。単純な処理や一度しか使わない短い処理は、分割で読みやすくならない場合はそのままにする。
-- 一度しか使わない値は、可読性を損なわず重複計算も生じない場合、無理に変数へ代入しない。
+- 一度しか使わない値は、可読性を損なわず重複計算も生じない場合、無理に変数へ代入しない。関数へ一度だけ渡す値も、引数に直接書けるなら中間変数を省略する。
 - 実際のKurageの構文と動作に従う。
 - サポートされていない機能や構文を推測して使用しない。
 - OSやロケールなど実行環境で異なる引数・出力形式は、実行環境を判別して適切に分岐する。

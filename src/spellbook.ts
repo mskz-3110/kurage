@@ -10,6 +10,7 @@ import fsModule from 'node:fs';
 import osModule from 'node:os';
 import pathModule from 'node:path';
 import readlineModule from 'node:readline';
+import { createInterface } from 'node:readline/promises';
 import type { Readable } from 'node:stream';
 import type { URL } from 'node:url';
 import urlModule from 'node:url';
@@ -17,6 +18,7 @@ import type { InspectOptions } from 'node:util';
 import utilModule from 'node:util';
 import { Bytes } from './bytes.js';
 import { Color } from './color.js';
+import { Line } from './line.js';
 import { Path } from './path.js';
 
 export type DirBlock = () => Promise<void>;
@@ -301,6 +303,10 @@ export class Spellbook {
     return fsModule.readFileSync(path, { encoding });
   }
 
+  static readStream(path: string, options?: { encoding?: BufferEncoding }): Readable {
+    return fsModule.createReadStream(pathModule.resolve(path), options);
+  }
+
   static async readStreamLinesAsync(stream: Readable): Promise<string[]> {
     const lines = [];
     for await (const line of readlineModule.createInterface({
@@ -310,6 +316,40 @@ export class Spellbook {
       lines.push(line);
     }
     return lines;
+  }
+
+  static async promptAsync<T>(
+    block: (
+      prompt: (message: string) => Promise<string>,
+      hidden: (message: string) => Promise<string>
+    ) => Promise<T>
+  ): Promise<T> {
+    const input = process.stdin;
+    const output = process.stdout;
+    const prompt = createInterface({ input, output, terminal: false });
+    const ask = async (message: string, hidden: boolean) => {
+      if (hidden && (!input.isTTY || input.setRawMode == null)) {
+        throw new Error('Hidden input requires an interactive terminal.');
+      }
+      output.write(message);
+      const wasRaw = input.isRaw;
+      if (hidden) input.setRawMode(true);
+      try {
+        const value = await prompt.question('');
+        if (hidden) output.write(Line.eol);
+        return value;
+      } finally {
+        if (hidden) input.setRawMode(wasRaw);
+      }
+    };
+    try {
+      return await block(
+        (message) => ask(message, false),
+        (message) => ask(message, true)
+      );
+    } finally {
+      prompt.close();
+    }
   }
 
   static async readLinesAsync(

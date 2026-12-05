@@ -57,3 +57,26 @@ RUN mkdir -p ~/.config/direnv \
 RUN mise install
 RUN pnpm run install:frozen
 RUN git config --global --add safe.directory ${WORKDIR}
+
+FROM minimum AS ssh
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssh-server passwd \
+  && rm -rf /var/lib/apt/lists/* \
+  && mkdir -p /run/sshd \
+  && printf '%s\n' \
+    'Port 2222' \
+    'ListenAddress 0.0.0.0' \
+    'PermitRootLogin no' \
+    'PasswordAuthentication yes' \
+    'KbdInteractiveAuthentication no' \
+    'UsePAM yes' \
+    'AllowUsers ssh-user' \
+    'PidFile /run/sshd.pid' \
+    > /etc/ssh/sshd_config
+
+COPY docker/ssh-entrypoint.sh /usr/local/bin/ssh-entrypoint
+RUN chmod 0755 /usr/local/bin/ssh-entrypoint
+
+EXPOSE 2222
+ENTRYPOINT ["/usr/local/bin/ssh-entrypoint"]

@@ -72,7 +72,19 @@ export declare class Spellbook {
   static append(path: string, data: string | Uint8Array): void;
   static replace(path: string, data: string | Uint8Array): void;
   static read(path: string, encoding?: BufferEncoding): string;
+  static readStream(
+    path: string,
+    options?: {
+      encoding?: BufferEncoding;
+    }
+  ): Readable;
   static readStreamLinesAsync(stream: Readable): Promise<string[]>;
+  static promptAsync<T>(
+    block: (
+      prompt: (message: string) => Promise<string>,
+      hidden: (message: string) => Promise<string>
+    ) => Promise<T>
+  ): Promise<T>;
   static readLinesAsync(path: string, encoding?: BufferEncoding): Promise<string[]>;
   static downloadAsync(url: string | URL, path: string): Promise<string>;
   static assertEqual(value1: unknown, value2: unknown, message?: string): void;

@@ -4,6 +4,7 @@ import { Line } from '../dist/line.js';
 import fsModule from 'node:fs';
 import osModule from 'node:os';
 import pathModule from 'node:path';
+import { PassThrough } from 'node:stream';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -388,6 +389,62 @@ describe('Spellbook', () => {
 
       const stream = fsModule.createReadStream(file);
       expect(await Spellbook.readStreamLinesAsync(stream)).toEqual(['one', 'two']);
+    });
+  });
+
+  describe('readStream', () => {
+    it('returns a readable file stream', async () => {
+      const file = pathModule.join(dir, 'stream.txt');
+      fsModule.writeFileSync(file, 'stream content');
+
+      const stream = Spellbook.readStream(file);
+      const chunks = [];
+      for await (const chunk of stream) chunks.push(chunk);
+
+      expect(Buffer.concat(chunks).toString()).toBe('stream content');
+    });
+  });
+
+  describe('promptAsync', () => {
+    it('rejects hidden input when the input is not a TTY', async () => {
+      vi.stubGlobal('process', {
+        stdin: new PassThrough(),
+        stdout: new PassThrough(),
+      });
+
+      await expect(
+        Spellbook.promptAsync((_prompt, hidden) => hidden('Password: '))
+      ).rejects.toThrow('Hidden input requires an interactive terminal.');
+    });
+
+    it('reads regular and hidden input and restores terminal mode', async () => {
+      const input = new PassThrough();
+      input.isTTY = true;
+      input.isRaw = false;
+      input.setRawMode = vi.fn((isRaw) => {
+        input.isRaw = isRaw;
+        return input;
+      });
+      const output = new PassThrough();
+      const outputChunks = [];
+      output.on('data', (chunk) => outputChunks.push(chunk));
+      vi.stubGlobal('process', { stdin: input, stdout: output });
+
+      const { host, password } = await Spellbook.promptAsync(async (prompt, hidden) => {
+        const hostResponse = prompt('Host: ');
+        input.write('localhost\n');
+        const host = await hostResponse;
+        const response = hidden('Password: ');
+        input.write('secret-value\n');
+        return { host, password: await response };
+      });
+
+      expect(host).toBe('localhost');
+      expect(password).toBe('secret-value');
+      expect(input.setRawMode).toHaveBeenNthCalledWith(1, true);
+      expect(input.setRawMode).toHaveBeenNthCalledWith(2, false);
+      expect(input.isRaw).toBe(false);
+      expect(Buffer.concat(outputChunks).toString()).toBe(`Host: Password: ${Line.eol}`);
     });
   });
 
