@@ -19,7 +19,7 @@ describe('Command', () => {
       args.push('changed');
 
       expect(command.args).toEqual(['node', 'script.js']);
-      expect(command.toString()).toBe('node |args|=2');
+      expect(command.toString()).toBe('node script.js');
       expect(command.process).toBeUndefined();
       expect(command.exception).toBeUndefined();
       expect(command.exitCode).toBe(0);
@@ -46,6 +46,18 @@ describe('Command', () => {
         getLineNumber: () => 1,
       });
       expect(bunBinary.toString()).toBe('');
+    });
+
+    it('converts file URLs to paths except on Windows', async () => {
+      const command = Command.new([]);
+      await command.execAsync({}, {}, {
+        getFileName: () => 'file:///tmp/a%20b.js',
+        getLineNumber: () => 12,
+      });
+
+      expect(command.toString()).toBe(
+        ` in ${process.platform === 'win32' ? 'file:///tmp/a%20b.js' : '/tmp/a b.js'}:12`
+      );
     });
   });
 

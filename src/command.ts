@@ -10,6 +10,7 @@ import { Duration } from './duration.js';
 import { Exception } from './exception.js';
 import { Logger } from './logger.js';
 import { Path } from './path.js';
+import { Spellbook } from './spellbook.js';
 import { Stopwatch } from './stopwatch.js';
 import type { Time } from './time.js';
 
@@ -32,6 +33,8 @@ export class Stream extends PassThrough {
 }
 
 export class Command {
+  static #commandLineSafeStringRegex = /^[a-zA-Z0-9/._-]+$/;
+
   static get stream(): typeof Stream {
     return Stream;
   }
@@ -150,6 +153,8 @@ export class Command {
 
   readonly #args: string[];
 
+  readonly #string: string;
+
   get args(): readonly string[] {
     return this.#args;
   }
@@ -186,6 +191,11 @@ export class Command {
 
   constructor(args: readonly string[]) {
     this.#args = [...args];
+    this.#string = this.#args
+      .map((arg) =>
+        Command.#commandLineSafeStringRegex.test(arg) ? arg : JSON.stringify(arg)
+      )
+      .join(' ');
   }
 
   #appendExceptionMessage() {
@@ -345,16 +355,12 @@ export class Command {
   }
 
   toString(): string {
-    const strings = [];
-    if (0 < this.#args.length) {
-      strings.push(`${this.#args[0]} |args|=${this.#args.length}`);
-    }
     if (this.#caller != null) {
-      const file = this.#caller.getFileName();
-      if (file != null && !Path.isBunfs(file)) {
-        strings.push(`${file}:${this.#caller.getLineNumber()}`);
+      const path = this.#caller.getFileName();
+      if (path != null && !Path.isBunfs(path)) {
+        return `${this.#string} in ${Spellbook.normalizePath(path)}:${this.#caller.getLineNumber()}`;
       }
     }
-    return strings.join(' in ');
+    return this.#string;
   }
 }

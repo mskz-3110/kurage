@@ -45,6 +45,10 @@ export class DownloadError extends Error {
 
 const ignoreStaticNames: string[] = ['length', 'name', 'prototype'];
 const ignoreInstanceNames: string[] = ['constructor'];
+const isWsl =
+  process.platform === 'linux' &&
+  (process.env.WSL_INTEROP != null ||
+    osModule.release().toLowerCase().includes('microsoft'));
 
 export class Spellbook {
   static #modeAllPermissions: number = 0o777;
@@ -233,6 +237,10 @@ export class Spellbook {
 
   static urlToPath(url: string | URL): string {
     return urlModule.fileURLToPath(url);
+  }
+
+  static normalizePath(path: string): string {
+    return isWsl && path.startsWith('file://') ? urlModule.fileURLToPath(path) : path;
   }
 
   static selfDir(url: string | URL, relativePath: string = '.'): string {

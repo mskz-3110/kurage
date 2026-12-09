@@ -38,7 +38,7 @@ import { kurage } from 'kurage';
 const $ = kurage.spellbook;
 
 const argument = kurage.argument
-  .new($.basename($.urlToPath(import.meta.url)))
+  .new($.selfBasename(import.meta.url))
   .option('--example <VALUE>', 'Example option')
   .parse(kurage.process.args);
 ```
@@ -53,7 +53,7 @@ const argument = kurage.argument
 
 - 要求を満たすために必要最小限のコードを生成する。
 - Kurageの機能を適切に使用する。
-- 通常のスクリプトでは `import { kurage } from 'kurage';` で静的にインポートする。
+- リポジトリ内のスクリプトでは、配置場所と実行方法に合った import 元を使う。通常のスクリプトでは `import { kurage } from 'kurage';` を使う。
 - `spellbook` API を使う場合は `const $ = kurage.spellbook;` として参照する。静的 import 群の後に空行を1行置いて `$` を宣言し、その直後にも空行を1行入れる。`spellbook` API を使わない場合は、この宣言を追加しない。
 - 引数定義・`.parse(...)`・定数など、メイン処理の実行に先立って確定できる準備はIIFE外に置く。
 - 同じ外部コマンドを複数回実行している場合は、出力を利用するかどうかにかかわらず、実行回数を減らせるよう呼び出しをまとめる。実行順序や副作用が変わらないことを確認し、繰り返し自体が必要な場合はまとめない。
@@ -62,6 +62,7 @@ const argument = kurage.argument
 - 不必要な抽象化、コメント、回避策を避ける。
 - 独立して理解・検証できる処理は小さな関数に分ける。単純な処理や一度しか使わない短い処理は、分割で読みやすくならない場合はそのままにする。
 - 一度しか使わない値は、可読性を損なわず重複計算も生じない場合、無理に変数へ代入しない。関数へ一度だけ渡す値も、引数に直接書けるなら中間変数を省略する。
+- メソッドを一度呼ぶためだけの中間オブジェクト変数を作らず、既存の値から直接チェーンする。たとえば `const command = kurage.command.new(args); await command.execAsync(options);` ではなく `await kurage.command.new(args).execAsync(options);` とする。複数回参照する場合や、名前を付けることで処理の意味が明確になる場合は変数を使う。
 - 実際のKurageの構文と動作に従う。
 - サポートされていない機能や構文を推測して使用しない。
 - OSやロケールなど実行環境で異なる引数・出力形式は、実行環境を判別して適切に分岐する。

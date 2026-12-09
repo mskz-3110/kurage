@@ -4,11 +4,10 @@ import { kurage } from 'kurage';
 const $ = kurage.spellbook;
 
 const argument = kurage.argument
-  .new($.basename($.urlToPath(import.meta.url)))
+  .new($.selfBasename(import.meta.url))
   .requiredOption('-c, --config <PATH>', 'Path to SSH connection JSON')
   .option('-s, --script <PATH>', 'Path to a local script file')
-  .option('-e, --exec', 'Execute the SSH command')
-  .command('[COMMAND...]', 'Remote command (defaults to bash -s with --script)')
+  .command('[COMMAND...]', 'Remote command to execute')
   .parse(kurage.process.args);
 
 function getConfigErrors(config) {
@@ -30,24 +29,6 @@ function getConfigErrors(config) {
     errors.push(`username must be a valid SSH user name: ${JSON.stringify(username)}`);
   }
   return errors;
-}
-
-function createSshCommand(config, remoteArgs, scriptPath, hasScript) {
-  const args = [
-    'ssh',
-    '-o',
-    'StrictHostKeyChecking=accept-new',
-    '-p',
-    String(config.port),
-    `${config.username}@${config.host}`,
-    ...remoteArgs,
-  ];
-  return {
-    args,
-    command: [args.join(' '), ...(hasScript ? ['<', $.absolute(scriptPath)] : [])].join(
-      ' '
-    ),
-  };
 }
 
 await (async () => {
@@ -85,21 +66,21 @@ await (async () => {
     kurage.logger.out(`Created SSH connection JSON: ${configPath}`);
   }
 
-  const scriptPath = argument.options.script;
-  const hasScript = scriptPath !== '';
-  const sshCommand = createSshCommand(
-    config,
-    argument.args.length > 0 ? argument.args : hasScript ? ['bash', '-s'] : [],
-    scriptPath,
-    hasScript
+  await kurage.$(
+    [
+      'ssh',
+      '-o',
+      'StrictHostKeyChecking=accept-new',
+      '-p',
+      String(config.port),
+      `${config.username}@${config.host}`,
+      ...argument.args,
+    ],
+    {
+      stdio:
+        argument.options.script !== ''
+          ? [$.readStream(argument.options.script), 'inherit', 'inherit']
+          : 'inherit',
+    }
   );
-
-  if (!argument.options.exec) {
-    kurage.logger.out(kurage.color.paint('green', sshCommand.command));
-    return;
-  }
-
-  await kurage.$(sshCommand.args, {
-    stdio: hasScript ? [$.readStream(scriptPath), 'inherit', 'inherit'] : 'inherit',
-  });
 })();

@@ -274,6 +274,53 @@ describe('Spellbook', () => {
     });
   });
 
+  describe('normalizePath', () => {
+    it('converts file URLs to paths only on WSL', () => {
+      const isWsl =
+        process.platform === 'linux' &&
+        (process.env.WSL_INTEROP != null || osModule.release().toLowerCase().includes('microsoft'));
+      expect(Spellbook.normalizePath('file:///tmp/a%20b.js')).toBe(
+        isWsl ? '/tmp/a b.js' : 'file:///tmp/a%20b.js'
+      );
+    });
+
+    it('preserves file paths', () => {
+      expect(Spellbook.normalizePath('/tmp/example.js')).toBe('/tmp/example.js');
+    });
+
+    it('preserves file URLs when the module initializes outside Linux', async () => {
+      const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+      Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' });
+      try {
+        vi.resetModules();
+        const { Spellbook: nonLinuxSpellbook } = await import('../dist/spellbook.js');
+        expect(nonLinuxSpellbook.normalizePath('file:///tmp/a%20b.js')).toBe(
+          'file:///tmp/a%20b.js'
+        );
+      } finally {
+        Object.defineProperty(process, 'platform', platform);
+      }
+    });
+
+    it('preserves file URLs on Linux without WSL markers', async () => {
+      const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+      const wslInterop = process.env.WSL_INTEROP;
+      Object.defineProperty(process, 'platform', { ...platform, value: 'linux' });
+      delete process.env.WSL_INTEROP;
+      vi.spyOn(osModule, 'release').mockReturnValue('6.0.0-generic');
+      try {
+        vi.resetModules();
+        const { Spellbook: linuxSpellbook } = await import('../dist/spellbook.js');
+        expect(linuxSpellbook.normalizePath('file:///tmp/a%20b.js')).toBe(
+          'file:///tmp/a%20b.js'
+        );
+      } finally {
+        if (wslInterop != null) process.env.WSL_INTEROP = wslInterop;
+        Object.defineProperty(process, 'platform', platform);
+      }
+    });
+  });
+
   describe('selfDir', () => {
     it('returns the directory of the calling module when the relative path is omitted', () => {
       expect(Spellbook.selfDir(import.meta.url)).toBe(pathModule.dirname(Spellbook.urlToPath(import.meta.url)));

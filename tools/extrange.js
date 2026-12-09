@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import { kurage } from '../dist/kurage.js';
+import { kurage } from 'kurage';
 
 const $ = kurage.spellbook;
 
 const options = kurage.argument
-  .new('extrange')
+  .new($.selfBasename(import.meta.url))
   .requiredOption('-s, --start <TEXT>', 'Start marker')
   .requiredOption('-e, --end <TEXT>', 'End marker')
   .requiredOption('-f, --file <PATH>', 'Input file')

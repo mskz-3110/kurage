@@ -29,6 +29,10 @@ var DownloadError = class extends Error {
 };
 const ignoreStaticNames = ['length', 'name', 'prototype'];
 const ignoreInstanceNames = ['constructor'];
+const isWsl =
+  process.platform === 'linux' &&
+  (process.env.WSL_INTEROP != null ||
+    osModule.release().toLowerCase().includes('microsoft'));
 var Spellbook = class Spellbook {
   static #modeAllPermissions = 511;
   static #emptyBytes = /* @__PURE__ */ new Uint8Array();
@@ -138,6 +142,9 @@ var Spellbook = class Spellbook {
   }
   static urlToPath(url) {
     return urlModule.fileURLToPath(url);
+  }
+  static normalizePath(path) {
+    return isWsl && path.startsWith('file://') ? urlModule.fileURLToPath(path) : path;
   }
   static selfDir(url, relativePath = '.') {
     return pathModule.resolve(

@@ -101,11 +101,9 @@ await (async () => {
   const stderr = kurage.command.stream.new();
   const stdoutBuffer = stdout.buffer();
   const stderrBuffer = stderr.buffer();
-  const pingArgs = getPingArgs(count, wait, host);
-  kurage.logger.err(kurage.color.paint('green', pingArgs.join(' ')));
   const command = await kurage.command
-    .new(pingArgs)
-    .execAsync({ stdio: ['ignore', stdout, stderr] }, {});
+    .new(getPingArgs(count, wait, host))
+    .execAsync({ stdio: ['ignore', stdout, stderr] });
   const [stdoutBytes, stderrBytes] = await Promise.all([stdoutBuffer, stderrBuffer]);
   const stdoutText = stdoutBytes.toString();
   const stderrText = stderrBytes.toString();

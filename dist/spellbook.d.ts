@@ -62,6 +62,7 @@ export declare class Spellbook {
     options: GlobOptionsWithFileTypes
   ): Dirent<string>[];
   static urlToPath(url: string | URL): string;
+  static normalizePath(path: string): string;
   static selfDir(url: string | URL, relativePath?: string): string;
   static selfBasename(url: string | URL): string;
   static dirname(path: string): string;
