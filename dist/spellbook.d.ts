@@ -23,6 +23,7 @@ export declare class Spellbook {
   #private;
   static root(value?: string): string;
   static chdirAsync(dir: string, block?: DirBlock): Promise<string>;
+  static sleepAsync(ms: number): Promise<void>;
   static mkdirAsync(dir: string, block?: DirBlock): Promise<string>;
   static tmpdirAsync(block?: DirBlock): Promise<string>;
   static uuid(): string;

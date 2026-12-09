@@ -7,6 +7,7 @@ import pathModule from 'node:path';
 import { PassThrough } from 'node:stream';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -76,6 +77,45 @@ describe('Spellbook', () => {
         })
       ).rejects.toThrow('block failed');
       expect(process.cwd()).toBe(cwd);
+    });
+  });
+
+  describe('sleepAsync', () => {
+    it('resolves after the specified time', async () => {
+      vi.useFakeTimers();
+      const promise = Spellbook.sleepAsync(1000);
+      let resolved = false;
+      promise.then(() => {
+        resolved = true;
+      });
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(resolved).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(promise).resolves.toBeUndefined();
+    });
+
+    it('resolves when the delay is zero', async () => {
+      vi.useFakeTimers();
+      const promise = Spellbook.sleepAsync(0);
+
+      await vi.advanceTimersByTimeAsync(0);
+      await expect(promise).resolves.toBeUndefined();
+    });
+
+    it('does not block the caller while waiting', async () => {
+      vi.useFakeTimers();
+      const promise = Spellbook.sleepAsync(1000);
+      let callerContinued = false;
+
+      Promise.resolve().then(() => {
+        callerContinued = true;
+      });
+      await Promise.resolve();
+
+      expect(callerContinued).toBe(true);
+      await vi.advanceTimersByTimeAsync(1000);
+      await promise;
     });
   });
 

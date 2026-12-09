@@ -79,6 +79,12 @@ export class Spellbook {
     return newDir;
   }
 
+  static async sleepAsync(ms: number): Promise<void> {
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, ms);
+    });
+  }
+
   static async mkdirAsync(dir: string, block?: DirBlock): Promise<string> {
     fsModule.mkdirSync(dir, {
       recursive: true,

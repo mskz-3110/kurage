@@ -53,6 +53,11 @@ var Spellbook = class Spellbook {
     }
     return newDir;
   }
+  static async sleepAsync(ms) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+  }
   static async mkdirAsync(dir, block) {
     fsModule.mkdirSync(dir, { recursive: true });
     return await Spellbook.chdirAsync(dir, block);
