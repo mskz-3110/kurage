@@ -22,6 +22,7 @@ export declare class DownloadError extends Error {
 export declare class Spellbook {
   #private;
   static root(value?: string): string;
+  static homedir(): string;
   static chdirAsync(dir: string, block?: DirBlock): Promise<string>;
   static sleepAsync(ms: number): Promise<void>;
   static mkdirAsync(dir: string, block?: DirBlock): Promise<string>;

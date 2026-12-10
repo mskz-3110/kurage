@@ -43,6 +43,7 @@ services:
       target: ssh
       args:
         - WORKDIR=/workspaces/kurage
+        - SSH_AUTHORIZED_KEY=${SSH_AUTHORIZED_KEY-}
     working_dir: /workspaces/kurage
     volumes:
       - ./:/workspaces/kurage
@@ -55,7 +56,10 @@ services:
     tmpfs:
       - /run
     logging:
-      driver: none
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 volumes:
   kurage_node_modules:
   kurage_coverage:

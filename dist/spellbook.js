@@ -41,6 +41,9 @@ var Spellbook = class Spellbook {
     if (value != null) Spellbook.#root = value;
     return Spellbook.#root;
   }
+  static homedir() {
+    return osModule.homedir();
+  }
   static async chdirAsync(dir, block) {
     const oldDir = process.cwd();
     let newDir = dir;

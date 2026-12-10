@@ -23,6 +23,12 @@ describe('Spellbook', () => {
     fsModule.rmSync(dir, { recursive: true, force: true });
   });
 
+  describe('homedir', () => {
+    it('returns the current user home directory', () => {
+      expect(Spellbook.homedir()).toBe(osModule.homedir());
+    });
+  });
+
   describe('root', () => {
     it('gets & updates the root directory', () => {
       const root = Spellbook.root();

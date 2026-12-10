@@ -64,6 +64,10 @@ export class Spellbook {
     return Spellbook.#root;
   }
 
+  static homedir(): string {
+    return osModule.homedir();
+  }
+
   static async chdirAsync(dir: string, block?: DirBlock): Promise<string> {
     const oldDir = process.cwd();
     let newDir = dir;

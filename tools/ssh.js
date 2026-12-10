@@ -2,6 +2,12 @@
 import { kurage } from 'kurage';
 
 const $ = kurage.spellbook;
+const kurageAgentSocket = kurage.path.join([
+  $.homedir(),
+  '.ssh',
+  'kurage-ssh-agent.sock',
+]);
+const hasKurageAgentSocket = $.stat(kurageAgentSocket)?.isSocket() ?? false;
 
 const argument = kurage.argument
   .new($.selfBasename(import.meta.url))
@@ -9,13 +15,14 @@ const argument = kurage.argument
   .option('-s, --script <PATH>', 'Path to a local script file')
   .command('[COMMAND...]', 'Remote command to execute')
   .parse(kurage.process.args);
+const hasScript = argument.options.script !== '';
 
 function getConfigErrors(config) {
   if (config == null || typeof config !== 'object' || Array.isArray(config)) {
     return ['configuration must be a JSON object'];
   }
 
-  const { host, port, username } = config;
+  const { host, port, username, identityFile } = config;
   const errors = [];
   if (typeof host !== 'string' || host.length === 0 || /\s/.test(host)) {
     errors.push(
@@ -27,6 +34,9 @@ function getConfigErrors(config) {
   }
   if (typeof username !== 'string' || !/^[A-Za-z_][A-Za-z0-9_.-]*\$?$/.test(username)) {
     errors.push(`username must be a valid SSH user name: ${JSON.stringify(username)}`);
+  }
+  if (identityFile !== undefined && typeof identityFile !== 'string') {
+    errors.push(`identityFile must be a string: ${JSON.stringify(identityFile)}`);
   }
   return errors;
 }
@@ -41,13 +51,16 @@ await (async () => {
       const host = (await prompt('Host: ')).trim();
       const port = Number((await prompt('Port: ')).trim());
       const username = (await prompt('Username: ')).trim();
-      return { host, port, username };
+      const identityFile = (await prompt('Identity file (optional): ')).trim();
+      return { host, port, username, identityFile };
     });
   } else {
     try {
       config = JSON.parse($.read(configPath));
       config = Object.fromEntries(
-        ['host', 'port', 'username'].map((key) => [key, config?.[key]])
+        ['host', 'port', 'username', 'identityFile']
+          .filter((key) => config?.[key] !== undefined)
+          .map((key) => [key, config[key]])
       );
     } catch {
       argument.abort('Could not read SSH connection JSON.');
@@ -71,16 +84,18 @@ await (async () => {
       'ssh',
       '-o',
       'StrictHostKeyChecking=accept-new',
+      ...(hasKurageAgentSocket ? ['-o', `IdentityAgent=${kurageAgentSocket}`] : []),
+      ...(config.identityFile ? ['-i', config.identityFile] : []),
+      ...(hasScript ? ['-T'] : []),
       '-p',
       String(config.port),
       `${config.username}@${config.host}`,
       ...argument.args,
     ],
     {
-      stdio:
-        argument.options.script !== ''
-          ? [$.readStream(argument.options.script), 'inherit', 'inherit']
-          : 'inherit',
+      stdio: hasScript
+        ? [$.readStream(argument.options.script), 'inherit', 'inherit']
+        : 'inherit',
     }
   );
 })();

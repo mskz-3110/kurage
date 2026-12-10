@@ -60,17 +60,28 @@ RUN git config --global --add safe.directory ${WORKDIR}
 
 FROM minimum AS ssh
 
+ARG SSH_AUTHORIZED_KEY
+
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssh-server passwd \
   && rm -rf /var/lib/apt/lists/* \
+  && test -n "$SSH_AUTHORIZED_KEY" \
   && mkdir -p /run/sshd \
+  && useradd --create-home --shell /bin/bash ssh-user \
+  && usermod --password 'NP' ssh-user \
+  && install -d -m 0700 -o ssh-user -g ssh-user /home/ssh-user/.ssh \
+  && printf '%s\n' "$SSH_AUTHORIZED_KEY" > /home/ssh-user/.ssh/authorized_keys \
+  && chown ssh-user:ssh-user /home/ssh-user/.ssh/authorized_keys \
+  && chmod 0600 /home/ssh-user/.ssh/authorized_keys \
   && printf '%s\n' \
     'Port 2222' \
     'ListenAddress 0.0.0.0' \
     'PermitRootLogin no' \
-    'PasswordAuthentication yes' \
+    'LogLevel VERBOSE' \
+    'PubkeyAuthentication yes' \
+    'PasswordAuthentication no' \
     'KbdInteractiveAuthentication no' \
-    'UsePAM yes' \
+    'UsePAM no' \
     'AllowUsers ssh-user' \
     'PidFile /run/sshd.pid' \
     > /etc/ssh/sshd_config
