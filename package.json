@@ -20,7 +20,6 @@
     "automation"
   ],
   "type": "module",
-  "packageManager": "pnpm@12.23.0",
   "bin": {
     "kurage": "./dist/cli/kurage.js"
   },

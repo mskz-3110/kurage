@@ -11,6 +11,7 @@ const files = [
     'setup.js',
     'update.js',
     'dev-tools.js',
+    'tool-versions.js',
   ]),
 ];
 
