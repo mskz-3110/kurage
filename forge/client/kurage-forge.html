@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Commands — Kurage Forge</title>
+    <link rel="stylesheet" href="kurage-forge.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Kurage Forge ホーム">
+          <span class="brand-mark" aria-hidden="true">⚒</span>
+          <span><strong>Kurage Forge</strong></span>
+        </a>
+        <nav class="navigation" aria-label="メインメニュー">
+          <a href="#commands" class="nav-item active"><span class="nav-icon">›_</span>コマンド</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="workspace-chip"><span class="status-dot"></span><span><small>WORKSPACE</small><strong>Local workspace</strong></span><span class="chevron">⌄</span></div>
+          <div class="profile"><span class="avatar">K</span><span><strong>Kurage Forge</strong><small>ローカル環境</small></span><span class="more">···</span></div>
+        </div>
+      </aside>
+
+      <main class="main-content" id="commands">
+        <section class="page-heading">
+          <div><h1>コマンド <span class="page-title-suffix">(commands)</span></h1><p>コマンドを実行して結果を確認できます。</p></div>
+        </section>
+        <div class="resize-shortcut-notice" role="note"><span aria-hidden="true">↕</span><span>複数行欄の高さ調整</span><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>↑</kbd><span class="shortcut-or">または</span><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>↓</kbd></div>
+
+        <section class="command-picker panel">
+          <div class="picker-title"><div><h2>新しいコマンド</h2></div></div>
+          <label class="select-wrap"><span class="sr-only">保存済みコマンド</span><select id="command-select"><option value="new" selected>▤　新しいコマンド</option></select><span class="select-chevron">⌄</span></label>
+          <div class="picker-actions"><button class="button button-outline add-button" id="new-command"><span class="action-icon add-icon" aria-hidden="true">＋</span>追加</button><button class="button button-danger" id="delete-command"><svg class="action-svg" aria-hidden="true" viewBox="0 0 20 20"><path d="M4.5 6h11l-.7 10.2a1.2 1.2 0 0 1-1.2 1.1H6.4a1.2 1.2 0 0 1-1.2-1.1L4.5 6Z"/><path d="M3 4.5h14M7.2 4.5V3.4c0-.6.5-1.1 1.1-1.1h3.4c.6 0 1.1.5 1.1 1.1v1.1M8 8.5v5.5m4-5.5V14"/></svg>削除</button></div>
+        </section>
+
+        <div class="editor-grid">
+          <section class="panel editor-panel">
+            <div class="field-block">
+              <div class="field-heading"><label for="command-mode">コマンド</label></div>
+              <div class="file-input command-file-input" id="command-file-shell"><button class="button button-outline browse-button" data-target="command-path">読込</button><input id="command-path" type="text" placeholder="ファイル名" spellcheck="false" readonly disabled /></div>
+              <textarea class="command-textarea" id="command-value" rows="3" spellcheck="false"></textarea>
+            </div>
+            <div class="field-block stdin-block">
+              <div class="field-heading"><div><label for="stdin-value">標準入力（stdin） <span class="optional">任意</span></label></div></div>
+              <div class="file-input stdin-file-input"><button class="button button-outline browse-button" data-target="stdin-path">読込</button><input id="stdin-path" type="text" placeholder="ファイル名" spellcheck="false" readonly disabled /></div>
+              <textarea id="stdin-value" rows="5" placeholder="コマンドに渡すデータを入力…" spellcheck="false"></textarea>
+              <div class="cwd-picker"><div class="field-heading"><div><label for="cwd-path">実行ディレクトリ</label></div><button class="copy-button cwd-copy-button" data-copy="cwd-path">コピー</button></div><div class="cwd-input-row"><button class="button button-outline browse-button cwd-browse-button" data-target="cwd-path">参照</button><textarea class="command-textarea cwd-textarea" id="cwd-path" rows="1" spellcheck="false">/home/mskz-3110/Git/kurage/forge/workspace</textarea></div></div>
+            </div>
+            <div class="editor-footer"><button class="button button-primary run-button" id="run-command"><span class="play">▷</span>実行</button><button class="button button-save" id="save-command"><svg class="action-svg save-svg" aria-hidden="true" viewBox="0 0 20 20"><path d="M3 2.5h11.8L17.5 5v12.5H3z"/><path d="M6 2.8v5h7v-5M6 17v-6h8v6"/><path d="M9 4.4h1"/></svg>保存</button></div>
+          </section>
+
+          <section class="panel result-panel hidden" id="result-panel">
+            <div class="panel-heading result-heading"><div class="title-with-icon"><h2>実行結果</h2><button class="button json-copy-button" id="copy-result-json" disabled><span aria-hidden="true">{ }</span>JSONをコピー</button></div></div>
+            <div class="result-content" id="result-content">
+              <div class="result-summary"><span class="result-success">結果</span></div>
+              <div class="result-timing"><span>実行時間<strong>—</strong></span><span>開始時間<strong>—</strong></span><span>終了時間<strong>—</strong></span></div>
+              <div class="output-section exception-section"><div class="output-heading"><span>例外メッセージ（exception）</span><button class="copy-button" data-copy="exception-output">コピー</button></div><textarea class="result-textarea output-textarea" id="exception-output" rows="1" readonly></textarea></div>
+              <div class="output-section"><div class="output-heading"><span>標準エラー出力（stderr）</span><button class="copy-button" data-copy="stderr-output">コピー</button></div><textarea class="result-textarea output-textarea" id="stderr-output" rows="1" readonly></textarea></div>
+              <div class="output-section"><div class="output-heading"><span>標準出力（stdout）</span><button class="copy-button" data-copy="stdout-output">コピー</button></div><textarea class="result-textarea output-textarea" id="stdout-output" rows="1" readonly></textarea></div>
+            </div>
+          </section>
+        </div>
+        <footer class="page-footer"><span>Kurage Forge <b>·</b> Commands</span><span>ローカルワークスペース</span></footer>
+      </main>
+    </div>
+    <script src="kurage-forge.js"></script>
+  </body>
+</html>
