@@ -18,7 +18,9 @@ import { Stopwatch } from './stopwatch.js';
 import { Time } from './time.js';
 import { Transcluder } from './transcluder.js';
 
+export type { FetchOptions } from './spellbook.js';
 export type { TimeFields } from './time.js';
+export type { ExecHooks };
 
 export type PackageJson = {
   name: string;

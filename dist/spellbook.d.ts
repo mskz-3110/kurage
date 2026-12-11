@@ -14,6 +14,9 @@ export type MemberNames = {
   accessors: string[];
   methods: string[];
 };
+export type FetchOptions = RequestInit & {
+  timeout?: number;
+};
 export declare class DownloadError extends Error {
   readonly url: string;
   readonly status: number;
@@ -29,6 +32,14 @@ export declare class Spellbook {
   static tmpdirAsync(block?: DirBlock): Promise<string>;
   static uuid(): string;
   static format(template: string, values: Record<string, unknown>): string;
+  static parseSemver(version: string):
+    | {
+        major: number;
+        minor: number;
+        patch: number;
+      }
+    | undefined;
+  static compareSemver(left: string, right: string): -1 | 0 | 1 | undefined;
   static findIndex<T>(
     values: readonly T[],
     predicate: (value: T, index: number, values: readonly T[]) => boolean,
@@ -89,7 +100,12 @@ export declare class Spellbook {
     ) => Promise<T>
   ): Promise<T>;
   static readLinesAsync(path: string, encoding?: BufferEncoding): Promise<string[]>;
-  static downloadAsync(url: string | URL, path: string): Promise<string>;
+  static fetchAsync(url: string | URL, options?: FetchOptions): Promise<Response>;
+  static downloadAsync(
+    url: string | URL,
+    path: string,
+    options?: FetchOptions
+  ): Promise<string>;
   static assertEqual(value1: unknown, value2: unknown, message?: string): void;
   static parseMemberNames(value: unknown, ignoreNames: readonly string[]): MemberNames;
   static inspect(value: unknown, options?: InspectOptions): string;

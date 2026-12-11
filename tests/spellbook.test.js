@@ -13,6 +13,7 @@ afterEach(() => {
 });
 
 describe('Spellbook', () => {
+  const testUrl = 'https://example.kurage.invalid';
   const originalCwd = process.cwd();
   const dir = fsModule.mkdtempSync(
     pathModule.join(osModule.tmpdir(), 'spellbook-test-')
@@ -183,6 +184,49 @@ describe('Spellbook', () => {
       expect(
         Spellbook.format('{missing} {value:00:00} {value:ab} {value:}', { value: 1.5 })
       ).toBe('{missing} {value:00:00} {value:ab} {value:}');
+    });
+  });
+
+  describe('parseSemver', () => {
+    it('parses numeric major, minor, and patch components', () => {
+      expect(Spellbook.parseSemver('2.10.3')).toEqual({
+        major: 2,
+        minor: 10,
+        patch: 3,
+      });
+    });
+
+    it('returns undefined for unsupported or unsafe versions', () => {
+      expect(Spellbook.parseSemver('2.10')).toBeUndefined();
+      expect(Spellbook.parseSemver('2.10.3-beta')).toBeUndefined();
+      expect(Spellbook.parseSemver('2.10.3+build')).toBeUndefined();
+      expect(Spellbook.parseSemver('02.10.3')).toBeUndefined();
+      expect(Spellbook.parseSemver('9007199254740992.0.0')).toBeUndefined();
+    });
+  });
+
+  describe('compareSemver', () => {
+    it('compares numeric components in order', () => {
+      expect(Spellbook.compareSemver('1.10.0', '1.2.0')).toBe(1);
+      expect(Spellbook.compareSemver('1.2.4', '1.2.3')).toBe(1);
+      expect(Spellbook.compareSemver('1.2.3', '1.2.3')).toBe(0);
+      expect(Spellbook.compareSemver('1.2.3', '2.0.0')).toBe(-1);
+    });
+
+    it('returns zero when distinct inputs parse to equal components', () => {
+      vi.spyOn(Spellbook, 'parseSemver').mockReturnValue({
+        major: 1,
+        minor: 2,
+        patch: 3,
+      });
+
+      expect(Spellbook.compareSemver('left', 'right')).toBe(0);
+    });
+
+    it('returns undefined when either version cannot be parsed', () => {
+      expect(Spellbook.compareSemver('1.2.3-beta', '1.2.3')).toBeUndefined();
+      expect(Spellbook.compareSemver('1.2.3', '1.2.3+build')).toBeUndefined();
+      expect(Spellbook.compareSemver('9007199254740992.0.0', '1.0.0')).toBeUndefined();
     });
   });
 
@@ -551,23 +595,23 @@ describe('Spellbook', () => {
         )
       );
 
-      await expect(Spellbook.downloadAsync('https://example.com/file.bin', file)).resolves.toBe(file);
+      await expect(Spellbook.downloadAsync(`${testUrl}/file.bin`, file)).resolves.toBe(file);
       expect(fsModule.readFileSync(file)).toEqual(Buffer.from([0, 1, 255]));
-      expect(fetch).toHaveBeenCalledWith('https://example.com/file.bin');
+      expect(fetch).toHaveBeenCalledWith(`${testUrl}/file.bin`);
     });
 
     it('rejects unsuccessful HTTP responses', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
       await expect(
-        Spellbook.downloadAsync('https://example.com/missing', pathModule.join(dir, 'missing'))
-      ).rejects.toThrow('{"status":404,"url":"https://example.com/missing"}');
+        Spellbook.downloadAsync(`${testUrl}/missing`, pathModule.join(dir, 'missing'))
+      ).rejects.toThrow(`{"status":404,"url":"${testUrl}/missing"}`);
       try {
-        await Spellbook.downloadAsync('https://example.com/missing', pathModule.join(dir, 'missing'));
+        await Spellbook.downloadAsync(`${testUrl}/missing`, pathModule.join(dir, 'missing'));
       } catch (error) {
         expect(JSON.parse(JSON.stringify(error))).toEqual({
           name: 'DownloadError',
           status: 404,
-          url: 'https://example.com/missing',
+          url: `${testUrl}/missing`,
         });
         expect(error.name).toBe('DownloadError');
       }
@@ -577,8 +621,60 @@ describe('Spellbook', () => {
       const file = pathModule.join(dir, 'download', 'empty');
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
 
-      await expect(Spellbook.downloadAsync('https://example.com/empty', file)).resolves.toBe(file);
+      await expect(Spellbook.downloadAsync(`${testUrl}/empty`, file)).resolves.toBe(file);
       expect(fsModule.readFileSync(file)).toEqual(Buffer.alloc(0));
+    });
+  });
+
+  describe('fetchAsync', () => {
+    it('passes request options and attaches a timeout signal', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(new Response('ok'));
+      vi.stubGlobal('fetch', fetchMock);
+
+      await Spellbook.fetchAsync(`${testUrl}/data`, {
+        headers: { Accept: 'application/json' },
+        timeout: 1000,
+      });
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${testUrl}/data`,
+        expect.objectContaining({
+          headers: { Accept: 'application/json' },
+          signal: expect.any(AbortSignal),
+        })
+      );
+    });
+
+    it('combines the request signal with the timeout signal', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(new Response('ok'));
+      const controller = new AbortController();
+      vi.stubGlobal('fetch', fetchMock);
+
+      await Spellbook.fetchAsync(`${testUrl}/data`, {
+        signal: controller.signal,
+        timeout: 1000,
+      });
+
+      const [, requestInit] = fetchMock.mock.calls[0];
+      expect(requestInit.signal).toBeInstanceOf(AbortSignal);
+      expect(requestInit.signal).not.toBe(controller.signal);
+      controller.abort();
+      expect(requestInit.signal.aborted).toBe(true);
+    });
+
+    it('aborts the request when the timeout expires', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((_url, { signal }) =>
+          new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+          })
+        )
+      );
+
+      await expect(
+        Spellbook.fetchAsync(`${testUrl}/slow`, { timeout: 1 })
+      ).rejects.toMatchObject({ name: 'TimeoutError' });
     });
   });
 

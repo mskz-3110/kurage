@@ -27,13 +27,14 @@ var DownloadError = class extends Error {
     this.status = status;
   }
 };
-const ignoreStaticNames = ['length', 'name', 'prototype'];
-const ignoreInstanceNames = ['constructor'];
-const isWsl =
-  process.platform === 'linux' &&
-  (process.env.WSL_INTEROP != null ||
-    osModule.release().toLowerCase().includes('microsoft'));
 var Spellbook = class Spellbook {
+  static #ignoreStaticNames = ['length', 'name', 'prototype'];
+  static #ignoreInstanceNames = ['constructor'];
+  static #isWsl =
+    process.platform === 'linux' &&
+    (process.env.WSL_INTEROP != null ||
+      osModule.release().toLowerCase().includes('microsoft'));
+  static #semverPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
   static #modeAllPermissions = 511;
   static #emptyBytes = /* @__PURE__ */ new Uint8Array();
   static #root = process.env.INIT_CWD ?? process.cwd();
@@ -85,6 +86,26 @@ var Spellbook = class Spellbook {
       if (value < 0) return `-${String(-value).padStart(format.length, format)}`;
       return String(value).padStart(format.length, format);
     });
+  }
+  static parseSemver(version) {
+    const match = Spellbook.#semverPattern.exec(version);
+    if (match == null) return;
+    const [major, minor, patch] = match.slice(1, 4).map(Number);
+    if (![major, minor, patch].every(Number.isSafeInteger)) return;
+    return {
+      major,
+      minor,
+      patch,
+    };
+  }
+  static compareSemver(left, right) {
+    if (left === right) return 0;
+    const a = Spellbook.parseSemver(left);
+    const b = Spellbook.parseSemver(right);
+    if (a == null || b == null) return;
+    for (const part of ['major', 'minor', 'patch'])
+      if (a[part] !== b[part]) return a[part] < b[part] ? -1 : 1;
+    return 0;
   }
   static findIndex(values, predicate, fromIndex = 0) {
     for (let index = Math.max(0, fromIndex); index < values.length; index += 1)
@@ -152,7 +173,9 @@ var Spellbook = class Spellbook {
     return urlModule.fileURLToPath(url);
   }
   static normalizePath(path) {
-    return isWsl && path.startsWith('file://') ? urlModule.fileURLToPath(path) : path;
+    return Spellbook.#isWsl && path.startsWith('file://')
+      ? urlModule.fileURLToPath(path)
+      : path;
   }
   static selfDir(url, relativePath = '.') {
     return pathModule.resolve(
@@ -255,8 +278,21 @@ var Spellbook = class Spellbook {
       fsModule.createReadStream(pathModule.resolve(path), { encoding })
     );
   }
-  static async downloadAsync(url, path) {
-    const response = await fetch(url);
+  static async fetchAsync(url, options = {}) {
+    const { timeout, ...requestInit } = options;
+    if (timeout != null) {
+      const timeoutSignal = AbortSignal.timeout(timeout);
+      requestInit.signal =
+        requestInit.signal == null
+          ? timeoutSignal
+          : AbortSignal.any([requestInit.signal, timeoutSignal]);
+    }
+    return await (Object.keys(requestInit).length === 0
+      ? fetch(url)
+      : fetch(url, requestInit));
+  }
+  static async downloadAsync(url, path, options = {}) {
+    const response = await Spellbook.fetchAsync(url, options);
     if (!response.ok) throw new DownloadError(url, response.status);
     Spellbook.write(path, Spellbook.#emptyBytes);
     if (response.body != null)
@@ -306,12 +342,12 @@ var Spellbook = class Spellbook {
   ) {
     if (value == null) return String(value);
     if (typeof value === 'function')
-      return `${Color.paint('inspect-class', `[class ${value.name}]`, options.colors)} ${utilModule.inspect(Spellbook.parseMemberNames(value, ignoreStaticNames), options)}`;
+      return `${Color.paint('inspect-class', `[class ${value.name}]`, options.colors)} ${utilModule.inspect(Spellbook.parseMemberNames(value, Spellbook.#ignoreStaticNames), options)}`;
     if (typeof value === 'object') {
       if ('toJSON' in value && typeof value.toJSON === 'function')
         return utilModule.inspect(value.toJSON(), options);
       return utilModule.inspect(
-        Spellbook.parseMemberNames(value, ignoreInstanceNames),
+        Spellbook.parseMemberNames(value, Spellbook.#ignoreInstanceNames),
         options
       );
     }

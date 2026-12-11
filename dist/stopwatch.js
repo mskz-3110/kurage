@@ -20,9 +20,11 @@ var Stopwatch = class Stopwatch {
   start() {
     this.#startTime = Time.new();
     this.#stopTime = void 0;
+    return this;
   }
   stop() {
     if (this.#stopTime == null) this.#stopTime = Time.new();
+    return this;
   }
 };
 

@@ -29,6 +29,10 @@ export type MemberNames = {
   methods: string[];
 };
 
+export type FetchOptions = RequestInit & {
+  timeout?: number;
+};
+
 export class DownloadError extends Error {
   readonly url: string;
 
@@ -43,14 +47,18 @@ export class DownloadError extends Error {
   }
 }
 
-const ignoreStaticNames: string[] = ['length', 'name', 'prototype'];
-const ignoreInstanceNames: string[] = ['constructor'];
-const isWsl =
-  process.platform === 'linux' &&
-  (process.env.WSL_INTEROP != null ||
-    osModule.release().toLowerCase().includes('microsoft'));
-
 export class Spellbook {
+  static #ignoreStaticNames: string[] = ['length', 'name', 'prototype'];
+
+  static #ignoreInstanceNames: string[] = ['constructor'];
+
+  static #isWsl =
+    process.platform === 'linux' &&
+    (process.env.WSL_INTEROP != null ||
+      osModule.release().toLowerCase().includes('microsoft'));
+
+  static #semverPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
   static #modeAllPermissions: number = 0o777;
 
   static #emptyBytes = new Uint8Array();
@@ -135,6 +143,40 @@ export class Spellbook {
       }
       return String(value).padStart(format.length, format);
     });
+  }
+
+  static parseSemver(
+    version: string
+  ): { major: number; minor: number; patch: number } | undefined {
+    const match = Spellbook.#semverPattern.exec(version);
+    if (match == null) {
+      return undefined;
+    }
+
+    const [major, minor, patch] = match.slice(1, 4).map(Number);
+    if (![major, minor, patch].every(Number.isSafeInteger)) {
+      return undefined;
+    }
+    return { major: major!, minor: minor!, patch: patch! };
+  }
+
+  static compareSemver(left: string, right: string): -1 | 0 | 1 | undefined {
+    if (left === right) {
+      return 0;
+    }
+
+    const a = Spellbook.parseSemver(left);
+    const b = Spellbook.parseSemver(right);
+    if (a == null || b == null) {
+      return undefined;
+    }
+
+    for (const part of ['major', 'minor', 'patch'] as const) {
+      if (a[part] !== b[part]) {
+        return a[part] < b[part] ? -1 : 1;
+      }
+    }
+    return 0;
   }
 
   static findIndex<T>(
@@ -250,7 +292,9 @@ export class Spellbook {
   }
 
   static normalizePath(path: string): string {
-    return isWsl && path.startsWith('file://') ? urlModule.fileURLToPath(path) : path;
+    return Spellbook.#isWsl && path.startsWith('file://')
+      ? urlModule.fileURLToPath(path)
+      : path;
   }
 
   static selfDir(url: string | URL, relativePath: string = '.'): string {
@@ -379,8 +423,29 @@ export class Spellbook {
     );
   }
 
-  static async downloadAsync(url: string | URL, path: string): Promise<string> {
-    const response = await fetch(url);
+  static async fetchAsync(
+    url: string | URL,
+    options: FetchOptions = {}
+  ): Promise<Response> {
+    const { timeout, ...requestInit } = options;
+    if (timeout != null) {
+      const timeoutSignal = AbortSignal.timeout(timeout);
+      requestInit.signal =
+        requestInit.signal == null
+          ? timeoutSignal
+          : AbortSignal.any([requestInit.signal, timeoutSignal]);
+    }
+    return await (Object.keys(requestInit).length === 0
+      ? fetch(url)
+      : fetch(url, requestInit));
+  }
+
+  static async downloadAsync(
+    url: string | URL,
+    path: string,
+    options: FetchOptions = {}
+  ): Promise<string> {
+    const response = await Spellbook.fetchAsync(url, options);
     if (!response.ok) {
       throw new DownloadError(url, response.status);
     }
@@ -449,7 +514,7 @@ export class Spellbook {
 
     if (typeof value === 'function') {
       return `${Color.paint('inspect-class', `[class ${value.name}]`, options.colors)} ${utilModule.inspect(
-        Spellbook.parseMemberNames(value, ignoreStaticNames),
+        Spellbook.parseMemberNames(value, Spellbook.#ignoreStaticNames),
         options
       )}`;
     }
@@ -460,7 +525,7 @@ export class Spellbook {
       }
 
       return utilModule.inspect(
-        Spellbook.parseMemberNames(value, ignoreInstanceNames),
+        Spellbook.parseMemberNames(value, Spellbook.#ignoreInstanceNames),
         options
       );
     }

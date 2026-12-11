@@ -23,14 +23,16 @@ export class Stopwatch {
     return stopTime.since(startTime);
   }
 
-  start() {
+  start(): this {
     this.#startTime = Time.new();
     this.#stopTime = undefined;
+    return this;
   }
 
-  stop() {
+  stop(): this {
     if (this.#stopTime == null) {
       this.#stopTime = Time.new();
     }
+    return this;
   }
 }

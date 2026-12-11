@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env kurage
 import { kurage } from 'kurage';
 
 const names = ['debug', 'info', 'warn', 'error'];

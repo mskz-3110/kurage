@@ -1,10 +1,11 @@
-#!/usr/bin/env node
+#!/usr/bin/env kurage
 import { kurage } from 'kurage';
 
 const $ = kurage.spellbook;
 
 const files = [
   ...$.glob([
+    'bin/*.js',
     'dist/cli/*.js',
     'examples/**/*.{js,sh}',
     'tools/**/*.js',
